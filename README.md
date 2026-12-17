@@ -17,6 +17,7 @@ Eine einzige HTML-Datei zum Verwalten eigener Rezepte – ohne Build, ohne Serve
 - **Suche & Sortierung** – Volltextsuche über Titel, Tags und Zutaten; Sortierung u. a. nach „häufig gekocht"
 - **🔗 Link-Import** – Rezept-URL einfügen; die Seite wird ausgewertet (strukturierte Rezeptdaten wie JSON-LD bevorzugt, sonst Text-Heuristik) und als ausfüllbares Formular angezeigt. Je nach Seite kann der Abruf blockiert sein – dann funktioniert immer Screenshot + Foto-Import
 - **📸 Text aus Bild ergänzen** – im Rezept-Formular: erkannte Zeilen an Zutaten oder Zubereitung anhängen oder in die Notiz einfügen; direkt in der Rezeptansicht per „📸 Ergänzen"-Button (wird sofort gespeichert)
+- **Zubereitung** – vorhandene Nummerierung (z. B. aus Import) wird übernommen statt doppelt nummeriert; Rezeptansicht schließt auch per Klick daneben
 - **Rezeptansicht** – auf dem Handy fast ganzer Bildschirm, deutlicher „✕ Schließen"-Button, Anzeige des Datums, an dem das Rezept hinzugefügt wurde
 - **🔗 Originalrezept-Link** – optionales Feld in jedem Rezept; beim Link-Import wird die Quell-URL automatisch eingetragen, in der Detailansicht öffnet ein Klick die Original-Seite
 - **Notizen** – freies Notizfeld pro Rezept für Anpassungen und Erfahrungen
