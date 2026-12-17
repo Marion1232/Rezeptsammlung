@@ -218,6 +218,8 @@
     position: absolute; top: -7px; right: -7px; background: var(--ink); color: #fff;
     border-radius: 50%; width: 20px; height: 20px; padding: 0; font-size: .7rem; line-height: 1;
   }
+  #lightbox { position: fixed; inset: 0; background: rgba(0,0,0,.85); z-index: 999; display: flex; align-items: center; justify-content: center; cursor: zoom-out; }
+  #lightbox.hidden { display: none; }
   #tag-chips { margin: .5rem 0 0; }
   @media print { header, .toolbar, .badge-bar, button, .scale-box { display: none !important; } }
 </style>
@@ -409,7 +411,7 @@
   </div>
 </dialog>
 
-<div id="lightbox" class="hidden" style="position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:999;display:flex;align-items:center;justify-content:center;cursor:zoom-out" onclick="this.classList.add('hidden')">
+<div id="lightbox" class="hidden" onclick="this.classList.add('hidden')">
   <img style="max-width:94%;max-height:94%;border-radius:8px" alt="">
 </div>
 
