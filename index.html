@@ -565,7 +565,7 @@ function openDetail(id) {
     </div>
     <ul id="detail-ing"></ul>
     <h4>Zubereitung</h4>
-    <ol>${r.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>
+    ${renderSteps(r.steps)}
     ${r.note ? `<h4>📝 Notiz</h4><p style="white-space:pre-wrap;line-height:1.5">${esc(r.note)}</p>` : ''}`;
   document.getElementById('detail-servings').oninput = e => {
     detailServings = Math.max(1, +e.target.value || r.servings);
@@ -573,6 +573,18 @@ function openDetail(id) {
   };
   renderDetailIngredients(r);
   detailDialog.showModal();
+}
+
+function hasOwnNumber(s) {
+  return /^\s*\d+\s*[.)]/.test(s);
+}
+
+function renderSteps(steps) {
+  const numbered = steps.filter(hasOwnNumber).length;
+  if (steps.length > 1 && numbered >= steps.length / 2) {
+    return `<div>${steps.map(s => `<p style="margin:0 0 .4rem">${esc(s)}</p>`).join('')}</div>`;
+  }
+  return `<ol>${steps.map(s => `<li>${esc(s.replace(/^\s*\d+\s*[.)]\s*/, ''))}</li>`).join('')}</ol>`;
 }
 
 function renderDetailImages(r) {
@@ -1250,6 +1262,10 @@ document.getElementById('btn-ocr-use').onclick = () => {
 function esc(s) {
   return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
+
+detailDialog.addEventListener('click', e => {
+  if (e.target === detailDialog) detailDialog.close();
+});
 
 const urlDialog = document.getElementById('url-dialog');
 const urlInput = document.getElementById('url-input');
