@@ -219,6 +219,7 @@
     <button id="btn-plan">📅 Wochenplan</button>
     <button id="btn-shop">🛒 Einkaufsliste</button>
     <button id="btn-ocr">📸 Foto-Import</button>
+    <button id="btn-url">🔗 Link-Import</button>
     <button id="btn-export">Export</button>
     <button id="btn-import">Import</button>
     <button id="btn-new" class="btn-primary">+ Neues Rezept</button>
@@ -310,7 +311,10 @@
       </div>
       <div class="field"><label>Zutaten</label>
         <div id="ing-list"></div>
-        <button type="button" id="btn-add-ing">+ Zutat</button>
+        <div style="display:flex;gap:.5rem;flex-wrap:wrap">
+          <button type="button" id="btn-add-ing">+ Zutat</button>
+          <button type="button" id="btn-form-ocr">📸 Text aus Bild ergänzen</button>
+        </div>
       </div>
       <div class="field"><label>Zubereitung (eine Zeile = ein Schritt)</label>
         <textarea name="steps" rows="5"></textarea>
@@ -343,8 +347,41 @@
         <textarea id="ocr-ingredients" rows="6"></textarea></div>
       <div class="field"><label>Zubereitung (eine Zeile = ein Schritt)</label>
         <textarea id="ocr-steps" rows="6"></textarea></div>
+      <div id="ocr-append-actions" class="hidden" style="display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:.8rem">
+        <button class="btn-accent" id="btn-append-ing">+ An Zutaten anhängen</button>
+        <button class="btn-accent" id="btn-append-steps">+ An Zubereitung anhängen</button>
+        <button id="btn-append-note">In Notiz einfügen</button>
+      </div>
       <button class="btn-accent" id="btn-ocr-use">In Formular übernehmen</button>
     </div>
+  </div>
+</dialog>
+
+<dialog id="url-dialog" class="wide">
+  <div class="dialog-body">
+    <div class="dialog-head">
+      <h2>🔗 Rezept von Webseite importieren</h2>
+      <button class="close-x" onclick="urlDialog.close()">✕</button>
+    </div>
+    <div class="field"><label>Link zum Rezept (z. B. von Chefkoch, allrecipes …)</label>
+      <input id="url-input" type="url" placeholder="https://…">
+    </div>
+    <button class="btn-accent" id="btn-url-load">Laden &amp; auswerten</button>
+    <div class="ocr-status hidden" id="url-status"></div>
+    <div id="url-result" class="hidden">
+      <div class="field"><label>Titel</label><input id="url-title"></div>
+      <div class="row">
+        <div class="field"><label>Portionen</label><input id="url-servings" type="number" min="1"></div>
+        <div class="field"><label>Zeit (Minuten)</label><input id="url-time" type="number" min="0"></div>
+        <div class="field"><label>Tags</label><input id="url-tags"></div>
+      </div>
+      <div class="field"><label>Zutaten (eine Zeile = eine Zutat, prüfen und korrigieren)</label>
+        <textarea id="url-ingredients" rows="6"></textarea></div>
+      <div class="field"><label>Zubereitung (eine Zeile = ein Schritt)</label>
+        <textarea id="url-steps" rows="6"></textarea></div>
+      <button class="btn-accent" id="btn-url-use">In Formular übernehmen</button>
+    </div>
+    <div class="paste-hint" style="margin-top:.6rem">Funktioniert am besten bei Seiten mit strukturierten Rezeptdaten (die meisten großen Rezeptseiten). Der Abruf läuft über einen öffentlichen Proxy-Dienst – nicht jede Seite lässt sich laden.</div>
   </div>
 </dialog>
 
@@ -901,14 +938,19 @@ const ocrImg = document.getElementById('ocr-img');
 const ocrStatus = document.getElementById('ocr-status');
 const ocrResult = document.getElementById('ocr-result');
 let ocrImageData = null;
+let ocrMode = 'new';
 
-document.getElementById('btn-ocr').onclick = () => {
+function openOcrDialog(mode) {
+  ocrMode = mode;
   ocrImg.classList.add('hidden');
   ocrStatus.classList.add('hidden');
   ocrResult.classList.add('hidden');
   ocrImageData = null;
   ocrDialog.showModal();
-};
+}
+
+document.getElementById('btn-ocr').onclick = () => openOcrDialog('new');
+document.getElementById('btn-form-ocr').onclick = () => openOcrDialog('append');
 ocrDrop.onclick = () => ocrFile.click();
 ocrFile.onchange = () => { if (ocrFile.files[0]) runOcr(ocrFile.files[0]); ocrFile.value = ''; };
 ocrDrop.ondragover = e => { e.preventDefault(); ocrDrop.classList.add('drag'); };
@@ -940,9 +982,55 @@ async function runOcr(file) {
     document.getElementById('ocr-ingredients').value = parsed.ingredients;
     document.getElementById('ocr-steps').value = parsed.steps;
     ocrStatus.textContent = 'Fertig! Bitte kurz prüfen und korrigieren:';
+    const appendActions = document.getElementById('ocr-append-actions');
+    appendActions.classList.toggle('hidden', ocrMode !== 'append');
+    document.getElementById('btn-ocr-use').classList.toggle('hidden', ocrMode === 'append');
     ocrResult.classList.remove('hidden');
   } catch (err) {
     ocrStatus.textContent = 'Fehler: ' + err.message;
+  }
+}
+
+document.getElementById('btn-append-ing').onclick = () => {
+  document.getElementById('ocr-ingredients').value.split('\n').map(l => l.trim()).filter(Boolean)
+    .forEach(line => {
+      const m = line.match(ING_RE);
+      addIngRow(m
+        ? { amount: m[1].trim(), unit: (m[3] || '').trim(), name: m[4].trim() }
+        : { amount: '', unit: '', name: line });
+    });
+  ocrDialog.close();
+};
+
+document.getElementById('btn-append-steps').onclick = () => {
+  const add = document.getElementById('ocr-steps').value.split('\n').map(s => s.trim()).filter(Boolean);
+  if (add.length) {
+    form.steps.value = (form.steps.value.trim() ? form.steps.value.replace(/\s+$/, '') + '\n' : '') + add.join('\n');
+  }
+  ocrDialog.close();
+};
+
+document.getElementById('btn-append-note').onclick = () => {
+  const txt = [
+    document.getElementById('ocr-ingredients').value.trim(),
+    document.getElementById('ocr-steps').value.trim(),
+  ].filter(Boolean).join('\n\n');
+  if (txt) form.note.value = (form.note.value.trim() ? form.note.value.replace(/\s+$/, '') + '\n' : '') + txt;
+  ocrDialog.close();
+};
+
+function fillFormDraft(draft) {
+  openForm(null);
+  form.title.value = draft.title;
+  form.tags.value = (draft.tags || []).join(', ');
+  if (draft.time) form.time.value = draft.time;
+  if (draft.servings) form.servings.value = draft.servings;
+  form.steps.value = draft.steps.join('\n');
+  ingList.innerHTML = '';
+  (draft.ingredients.length ? draft.ingredients : [{ amount: '', unit: '', name: '' }]).forEach(addIngRow);
+  pendingImage = draft.image;
+  if (pendingImage) {
+    document.getElementById('img-preview').innerHTML = `<img src="${pendingImage}" style="max-width:160px;border-radius:8px;">`;
   }
 }
 
@@ -954,25 +1042,208 @@ document.getElementById('btn-ocr-use').onclick = () => {
   }).filter(i => i.name);
   const draft = {
     title: document.getElementById('ocr-title').value.trim() || 'Neues Rezept (aus Foto)',
-    ingredients: ings.length ? ings : [{ amount: '', unit: '', name: '' }],
+    ingredients: ings,
     steps: document.getElementById('ocr-steps').value.split('\n').map(s => s.trim()).filter(Boolean),
     image: ocrImageData || undefined,
   };
   ocrDialog.close();
-  openForm(null);
-  form.title.value = draft.title;
-  form.steps.value = draft.steps.join('\n');
-  ingList.innerHTML = '';
-  draft.ingredients.forEach(addIngRow);
-  pendingImage = draft.image;
-  if (pendingImage) {
-    document.getElementById('img-preview').innerHTML = `<img src="${pendingImage}" style="max-width:160px;border-radius:8px;">`;
-  }
+  fillFormDraft(draft);
 };
 
 function esc(s) {
   return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
+
+const urlDialog = document.getElementById('url-dialog');
+const urlInput = document.getElementById('url-input');
+const urlStatus = document.getElementById('url-status');
+const urlResult = document.getElementById('url-result');
+
+const PROXIES = [
+  u => 'https://api.allorigins.win/raw?url=' + encodeURIComponent(u),
+  u => 'https://corsproxy.io/?url=' + encodeURIComponent(u),
+  u => 'https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(u),
+];
+
+async function fetchPageHtml(url) {
+  let lastErr = new Error('unbekannt');
+  for (const p of PROXIES) {
+    try {
+      const res = await fetch(p(url));
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return await res.text();
+    } catch (e) { lastErr = e; }
+  }
+  throw lastErr;
+}
+
+async function fetchJinaText(url) {
+  const res = await fetch('https://r.jina.ai/' + url);
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  const text = await res.text();
+  if (/^\s*\{\s*"code"\s*:/.test(text)) throw new Error('Textdienst verweigert den Zugriff');
+  return text;
+}
+
+function heuristicDraft(text) {
+  const parsed = parseOcrText(text);
+  return {
+    title: parsed.title,
+    servings: 2,
+    time: 30,
+    tags: [],
+    ingredients: parsed.ingredients.split('\n').map(line => {
+      const m = line.trim().match(ING_RE);
+      return m
+        ? { amount: m[1].trim(), unit: (m[3] || '').trim(), name: m[4].trim() }
+        : { amount: '', unit: '', name: line.trim() };
+    }).filter(i => i.name),
+    steps: parsed.steps.split('\n').map(s => s.trim()).filter(Boolean),
+    image: undefined,
+  };
+}
+
+function extractJsonLdRecipes(doc) {
+  const out = [];
+  doc.querySelectorAll('script[type="application/ld+json"]').forEach(s => {
+    let data;
+    try { data = JSON.parse(s.textContent); } catch (e) { return; }
+    const visit = node => {
+      if (Array.isArray(node)) { node.forEach(visit); return; }
+      if (!node || typeof node !== 'object') return;
+      const t = node['@type'];
+      const types = Array.isArray(t) ? t : [t];
+      if (types.some(x => String(x).toLowerCase() === 'recipe')) out.push(node);
+      Object.values(node).forEach(v => { if (v && typeof v === 'object') visit(v); });
+    };
+    visit(data);
+  });
+  return out;
+}
+
+function isoDurationToMinutes(s) {
+  const m = String(s || '').match(/PT(?:(\d+)H)?(?:(\d+)M)?/i);
+  if (!m) return 0;
+  return (+m[1] || 0) * 60 + (+m[2] || 0);
+}
+
+function yieldToServings(s) {
+  const m = String(s || '').match(/\d+/);
+  return m ? Math.min(50, +m[0]) : 2;
+}
+
+function stepTexts(node) {
+  if (!node) return [];
+  if (typeof node === 'string') return node.split(/\n+/).map(s => s.trim()).filter(Boolean);
+  if (Array.isArray(node)) return node.flatMap(stepTexts);
+  if (typeof node === 'object') {
+    if (node.text) return stepTexts(node.text);
+    if (node.itemListElement) return stepTexts(node.itemListElement);
+  }
+  return [];
+}
+
+function jsonLdToDraft(r) {
+  const ings = (Array.isArray(r.recipeIngredient) ? r.recipeIngredient : [])
+    .map(line => String(line).trim()).filter(Boolean)
+    .map(line => {
+      const m = line.match(ING_RE);
+      return m
+        ? { amount: m[1].trim(), unit: (m[3] || '').trim(), name: m[4].trim() }
+        : { amount: '', unit: '', name: line };
+    });
+  let img = r.image;
+  if (Array.isArray(img)) img = img[0];
+  if (img && typeof img === 'object') img = img.url;
+  return {
+    title: (r.name || '').trim(),
+    servings: yieldToServings(r.recipeYield),
+    time: isoDurationToMinutes(r.totalTime || r.cookTime || r.prepTime),
+    tags: String(r.keywords || '').split(',').map(s => s.trim()).filter(Boolean).slice(0, 6),
+    ingredients: ings,
+    steps: stepTexts(r.recipeInstructions),
+    image: undefined,
+  };
+}
+
+function htmlToText(html) {
+  const pre = html
+    .replace(/<script[\s\S]*?<\/script>/gi, '')
+    .replace(/<style[\s\S]*?<\/style>/gi, '')
+    .replace(/<br[^>]*>/gi, '\n')
+    .replace(/<\/(p|li|h[1-6]|div|tr)>/gi, '\n');
+  const doc = new DOMParser().parseFromString(pre, 'text/html');
+  return doc.body.textContent.replace(/\n{3,}/g, '\n\n');
+}
+
+document.getElementById('btn-url').onclick = () => {
+  urlStatus.classList.add('hidden');
+  urlResult.classList.add('hidden');
+  urlInput.value = '';
+  urlDialog.showModal();
+  urlInput.focus();
+};
+
+document.getElementById('btn-url-load').onclick = async () => {
+  const url = urlInput.value.trim();
+  if (!/^https?:\/\//i.test(url)) {
+    urlStatus.classList.remove('hidden');
+    urlStatus.textContent = 'Bitte einen vollständigen Link einfügen (beginnt mit https://…)';
+    return;
+  }
+  urlStatus.classList.remove('hidden');
+  urlStatus.textContent = 'Lade Seite …';
+  urlResult.classList.add('hidden');
+  try {
+    let draft, note;
+    try {
+      const html = await fetchPageHtml(url);
+      const doc = new DOMParser().parseFromString(html, 'text/html');
+      const found = extractJsonLdRecipes(doc);
+      if (found.length) {
+        draft = jsonLdToDraft(found[0]);
+        note = 'Strukturierte Rezeptdaten gefunden – bitte prüfen:';
+      } else {
+        draft = heuristicDraft(htmlToText(html));
+        note = 'Keine strukturierten Daten – Text-Heuristik, bitte besonders prüfen:';
+      }
+    } catch (proxyErr) {
+      const text = await fetchJinaText(url);
+      draft = heuristicDraft(text);
+      note = 'Direkter Abruf blockiert – über Textdienst geladen, bitte besonders prüfen:';
+    }
+    document.getElementById('url-title').value = draft.title;
+    document.getElementById('url-servings').value = draft.servings || 2;
+    document.getElementById('url-time').value = draft.time || 30;
+    document.getElementById('url-tags').value = (draft.tags || []).join(', ');
+    document.getElementById('url-ingredients').value = draft.ingredients.map(i =>
+      `${i.amount} ${i.unit} ${i.name}`.replace(/\s+/g, ' ').trim()).join('\n');
+    document.getElementById('url-steps').value = draft.steps.join('\n');
+    urlStatus.textContent = note;
+    urlResult.classList.remove('hidden');
+  } catch (err) {
+    urlStatus.textContent = 'Laden fehlgeschlagen: ' + err.message + ' – manche Seiten blockieren automatische Abrufe. Screenshot + 📸 Foto-Import funktioniert immer.';
+  }
+};
+
+document.getElementById('btn-url-use').onclick = () => {
+  const ings = document.getElementById('url-ingredients').value.split('\n').map(line => {
+    const m = line.trim().match(ING_RE);
+    if (m) return { amount: m[1].trim(), unit: (m[3] || '').trim(), name: m[4].trim() };
+    return { amount: '', unit: '', name: line.trim() };
+  }).filter(i => i.name);
+  const draft = {
+    title: document.getElementById('url-title').value.trim() || 'Importiertes Rezept',
+    servings: +document.getElementById('url-servings').value || 2,
+    time: +document.getElementById('url-time').value || 30,
+    tags: document.getElementById('url-tags').value.split(',').map(s => s.trim()).filter(Boolean),
+    ingredients: ings,
+    steps: document.getElementById('url-steps').value.split('\n').map(s => s.trim()).filter(Boolean),
+    image: undefined,
+  };
+  urlDialog.close();
+  fillFormDraft(draft);
+};
 
 load();
 render();
