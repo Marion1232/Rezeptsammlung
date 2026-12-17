@@ -111,6 +111,17 @@
     max-height: 88vh;
   }
   dialog.wide { width: min(760px, 96vw); }
+  #detail-dialog { width: min(94vw, 820px); }
+  @media (max-width: 640px) {
+    #detail-dialog { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; border-radius: 0; }
+    .detail .dialog-head { flex-direction: column-reverse; align-items: stretch; gap: .5rem; }
+    .detail .dialog-head > div { justify-content: flex-start; }
+  }
+  .close-btn {
+    background: var(--accent-dark); color: #fff; font-weight: 600;
+    padding: .55rem 1.1rem;
+  }
+  .close-btn:hover { background: #9c4716; }
   dialog::backdrop { background: rgba(45,42,38,.45); }
   .dialog-body { padding: 1.4rem; overflow-y: auto; max-height: 88vh; }
   .dialog-head {
@@ -121,7 +132,7 @@
     gap: .5rem;
   }
   .dialog-head h2 { font-size: 1.2rem; }
-  .close-x { background: none; font-size: 1.3rem; padding: .2rem .5rem; }
+  .close-x { background: none; font-size: 1.5rem; padding: .35rem .7rem; }
   .field { margin-bottom: .9rem; }
   .field label { display: block; font-size: .85rem; color: var(--muted); margin-bottom: .3rem; }
   .field input, .field textarea {
@@ -470,6 +481,12 @@ function allTags() {
   return [...new Set(recipes.flatMap(r => r.tags || []))].sort((a, b) => a.localeCompare(b, 'de'));
 }
 
+function formatDate(iso) {
+  if (!iso) return '';
+  const parts = String(iso).split('-');
+  return parts.length === 3 ? `${parts[2]}.${parts[1]}.${parts[0]}` : String(iso);
+}
+
 function cookLabel(r) {
   if (!r.cookedCount) return 'noch nie gekocht';
   const days = r.lastCooked ? Math.floor((Date.now() - new Date(r.lastCooked)) / 86400000) : null;
@@ -527,16 +544,16 @@ function openDetail(id) {
   document.getElementById('detail-body').innerHTML = `
     <div class="dialog-head"><h2>${esc(r.title)}</h2>
       <div style="display:flex;gap:.4rem;flex-wrap:wrap">
+        <button class="close-btn" onclick="detailDialog.close()">✕ Schließen</button>
         <button onclick="markCooked('${r.id}')">🍳 Gekocht!</button>
         <button onclick="appendFromImage('${r.id}')">📸 Ergänzen</button>
         <button onclick="editRecipe('${r.id}')">Bearbeiten</button>
         <button class="btn-danger" onclick="deleteRecipe('${r.id}')">Löschen</button>
-        <button class="close-x" onclick="detailDialog.close()">✕</button>
       </div>
     </div>
     ${renderDetailImages(r)}
     ${r.sourceUrl ? `<p style="margin:0 0 1rem"><a href="${esc(r.sourceUrl)}" target="_blank" rel="noopener" style="color:var(--accent-dark)">🔗 Originalrezept öffnen</a></p>` : ''}
-    <div class="meta"><span>⏱ ${r.time} min</span><span>🍽 ${r.servings} Portionen (Original)</span>${(r.tags || []).map(t => `<span class="tagchip">${esc(t)}</span>`).join(' ')}<span>🔁 ${cookLabel(r)}</span></div>
+    <div class="meta">${r.createdAt ? `<span>📅 ${formatDate(r.createdAt)}</span>` : ''}<span>⏱ ${r.time} min</span><span>🍽 ${r.servings} Portionen (Original)</span>${(r.tags || []).map(t => `<span class="tagchip">${esc(t)}</span>`).join(' ')}<span>🔁 ${cookLabel(r)}</span></div>
     <h4>Zutaten</h4>
     <div class="scale-box">
       <label for="detail-servings" style="font-size:.9rem">Portionen:</label>
@@ -732,11 +749,13 @@ form.addEventListener('submit', e => {
     steps: form.steps.value.split('\n').map(s => s.trim()).filter(Boolean),
     note: form.note.value.trim() || undefined,
     sourceUrl: form.sourceUrl.value.trim() || undefined,
+    createdAt: prev ? undefined : new Date().toISOString().slice(0, 10),
     image: pendingImages[0] || undefined,
     images: [...pendingImages],
   };
   const prev = recipes.find(r => r.id === data.id);
   if (prev) {
+    data.createdAt = prev.createdAt || new Date().toISOString().slice(0, 10);
     data.cookedCount = prev.cookedCount;
     data.lastCooked = prev.lastCooked;
     if (!pendingImages.length) data.images = prev.images || (prev.image ? [prev.image] : []);
