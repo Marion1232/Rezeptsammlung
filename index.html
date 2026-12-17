@@ -328,6 +328,9 @@
         <datalist id="tag-suggestions"></datalist>
         <div id="tag-chips" class="badge-bar"></div>
       </div>
+      <div class="field"><label>Hinzugefügt am (wenn du das Datum kennst – sonst frei lassen)</label>
+        <input name="createdAt" type="date">
+      </div>
       <div class="row">
         <div class="field"><label>Zeit (Minuten)</label><input name="time" type="number" min="1" value="30"></div>
         <div class="field"><label>Portionen</label><input name="servings" type="number" min="1" value="2"></div>
@@ -678,6 +681,7 @@ function openForm(r) {
   pendingImages = [];
   renderImgPreview();
   document.getElementById('form-title').textContent = r ? 'Rezept bearbeiten' : 'Neues Rezept';
+  form.createdAt.value = r ? (r.createdAt || '') : new Date().toISOString().slice(0, 10);
   if (r) {
     form.title.value = r.title;
     form.tags.value = (r.tags || []).join(', ');
@@ -749,13 +753,13 @@ form.addEventListener('submit', e => {
     steps: form.steps.value.split('\n').map(s => s.trim()).filter(Boolean),
     note: form.note.value.trim() || undefined,
     sourceUrl: form.sourceUrl.value.trim() || undefined,
-    createdAt: prev ? undefined : new Date().toISOString().slice(0, 10),
+    createdAt: form.createdAt.value || undefined,
     image: pendingImages[0] || undefined,
     images: [...pendingImages],
   };
   const prev = recipes.find(r => r.id === data.id);
   if (prev) {
-    data.createdAt = prev.createdAt || new Date().toISOString().slice(0, 10);
+    data.createdAt = form.createdAt.value || prev.createdAt || undefined;
     data.cookedCount = prev.cookedCount;
     data.lastCooked = prev.lastCooked;
     if (!pendingImages.length) data.images = prev.images || (prev.image ? [prev.image] : []);
