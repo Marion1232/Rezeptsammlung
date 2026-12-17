@@ -16,7 +16,7 @@ Eine einzige HTML-Datei zum Verwalten eigener Rezepte – ohne Build, ohne Serve
 - **🔗 Link-Import** – Rezept-URL einfügen; die Seite wird ausgewertet (strukturierte Rezeptdaten wie JSON-LD bevorzugt, sonst Text-Heuristik) und als ausfüllbares Formular angezeigt. Je nach Seite kann der Abruf blockiert sein – dann funktioniert immer Screenshot + Foto-Import
 - **📸 Text aus Bild ergänzen** – im Rezept-Formular: erkannte Zeilen an Zutaten oder Zubereitung anhängen oder in die Notiz einfügen; direkt in der Rezeptansicht per „📸 Ergänzen"-Button (wird sofort gespeichert)
 - **Notizen** – freies Notizfeld pro Rezept für Anpassungen und Erfahrungen
-- **→ Bring! senden** – fertige Einkaufsliste in die Zwischenablage kopieren oder per Teilen-Dialog (Mobil) an die Bring!-App übergeben
+- **→ Bring! senden** – fertige Einkaufsliste auf einen Rutsch kopieren/teilen oder **Artikel-für-Artikel-Modus**: jeder Artikel ist ein Button, ein Tipp kopiert genau ihn – zum schnellen Nacheinander-Einfügen in Bring!
 - **Export/Import** – alles als JSON-Datei sichern oder übertragen
 
 ## Datenhaltung

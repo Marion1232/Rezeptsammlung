@@ -207,6 +207,7 @@
     font-size: .8rem;
     color: var(--ink);
   }
+  #bring-items button { display: block; width: 100%; text-align: left; margin-bottom: .35rem; }
   @media print { header, .toolbar, .badge-bar, button, .scale-box { display: none !important; } }
 </style>
 </head>
@@ -279,9 +280,10 @@
     <div class="field"><label>Liste (eine Zeile = ein Eintrag)</label>
       <textarea id="bring-text" rows="8"></textarea></div>
     <div style="display:flex;gap:.5rem;flex-wrap:wrap">
-      <button class="btn-accent" id="btn-bring-copy">📋 Kopieren</button>
+      <button class="btn-accent" id="btn-bring-copy">📋 Alles kopieren</button>
       <button id="btn-bring-share" class="hidden">📤 Teilen …</button>
     </div>
+    <div id="bring-items" style="margin-top:1rem"></div>
   </div>
 </dialog>
 
@@ -771,20 +773,58 @@ document.getElementById('btn-shop-print').onclick = () => window.print();
 
 const bringDialog = document.getElementById('bring-dialog');
 const bringText = document.getElementById('bring-text');
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch (e) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand('copy');
+    ta.remove();
+    return ok;
+  }
+}
+
+function bringItemText(i) {
+  return `${i.amount || ''} ${i.unit || ''} ${i.name}`.replace(/\s+/g, ' ').trim();
+}
+
+function renderBringItems() {
+  const box = document.getElementById('bring-items');
+  box.innerHTML = '<label style="display:block;font-size:.85rem;color:var(--muted);margin-bottom:.4rem">Artikel einzeln für Bring! – ein Tipp kopiert den Artikel:</label>';
+  shopList.forEach(i => {
+    const text = bringItemText(i);
+    const b = document.createElement('button');
+    b.textContent = '📋 ' + text;
+    b.onclick = async () => {
+      if (await copyText(text)) {
+        b.textContent = '✓ kopiert: ' + text;
+        setTimeout(() => { b.textContent = '📋 ' + text; }, 1500);
+      } else {
+        b.textContent = '⚠ Kopieren blockiert – bitte manuell markieren und kopieren';
+      }
+    };
+    box.appendChild(b);
+  });
+}
+
 document.getElementById('btn-bring').onclick = () => {
   if (!shopList.length) { alert('Bitte zuerst eine Liste erstellen.'); return; }
-  bringText.value = shopList
-    .map(i => `${i.amount || ''} ${i.unit || ''} ${i.name}`.replace(/\s+/g, ' ').trim())
-    .join('\n');
+  bringText.value = shopList.map(bringItemText).join('\n');
   const shareBtn = document.getElementById('btn-bring-share');
   shareBtn.classList.toggle('hidden', !navigator.share);
+  renderBringItems();
   bringDialog.showModal();
 };
 document.getElementById('btn-bring-copy').onclick = async () => {
-  try {
-    await navigator.clipboard.writeText(bringText.value);
+  if (await copyText(bringText.value)) {
     alert('Liste kopiert – in Bring! einfügen.');
-  } catch (e) {
+  } else {
     bringText.select();
     document.execCommand('copy');
     alert('Liste kopiert – in Bring! einfügen.');
