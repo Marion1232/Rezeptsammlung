@@ -501,6 +501,7 @@ function openDetail(id) {
     <div class="dialog-head"><h2>${esc(r.title)}</h2>
       <div style="display:flex;gap:.4rem;flex-wrap:wrap">
         <button onclick="markCooked('${r.id}')">🍳 Gekocht!</button>
+        <button onclick="appendFromImage('${r.id}')">📸 Ergänzen</button>
         <button onclick="editRecipe('${r.id}')">Bearbeiten</button>
         <button class="btn-danger" onclick="deleteRecipe('${r.id}')">Löschen</button>
         <button class="close-x" onclick="detailDialog.close()">✕</button>
@@ -939,6 +940,7 @@ const ocrStatus = document.getElementById('ocr-status');
 const ocrResult = document.getElementById('ocr-result');
 let ocrImageData = null;
 let ocrMode = 'new';
+let ocrDetailId = null;
 
 function openOcrDialog(mode) {
   ocrMode = mode;
@@ -951,6 +953,12 @@ function openOcrDialog(mode) {
 
 document.getElementById('btn-ocr').onclick = () => openOcrDialog('new');
 document.getElementById('btn-form-ocr').onclick = () => openOcrDialog('append');
+
+function appendFromImage(id) {
+  ocrDetailId = id;
+  detailDialog.close();
+  openOcrDialog('detail');
+}
 ocrDrop.onclick = () => ocrFile.click();
 ocrFile.onchange = () => { if (ocrFile.files[0]) runOcr(ocrFile.files[0]); ocrFile.value = ''; };
 ocrDrop.ondragover = e => { e.preventDefault(); ocrDrop.classList.add('drag'); };
@@ -983,27 +991,57 @@ async function runOcr(file) {
     document.getElementById('ocr-steps').value = parsed.steps;
     ocrStatus.textContent = 'Fertig! Bitte kurz prüfen und korrigieren:';
     const appendActions = document.getElementById('ocr-append-actions');
-    appendActions.classList.toggle('hidden', ocrMode !== 'append');
-    document.getElementById('btn-ocr-use').classList.toggle('hidden', ocrMode === 'append');
+    appendActions.classList.toggle('hidden', ocrMode === 'new');
+    document.getElementById('btn-ocr-use').classList.toggle('hidden', ocrMode !== 'new');
     ocrResult.classList.remove('hidden');
   } catch (err) {
     ocrStatus.textContent = 'Fehler: ' + err.message;
   }
 }
 
+function ocrLines(id) {
+  return document.getElementById(id).value.split('\n').map(l => l.trim()).filter(Boolean);
+}
+
+function ocrTargetRecipe() {
+  return ocrMode === 'detail' ? recipes.find(x => x.id === ocrDetailId) : null;
+}
+
 document.getElementById('btn-append-ing').onclick = () => {
-  document.getElementById('ocr-ingredients').value.split('\n').map(l => l.trim()).filter(Boolean)
-    .forEach(line => {
+  if (ocrMode === 'detail') {
+    const r = ocrTargetRecipe();
+    if (!r) return;
+    ocrLines('ocr-ingredients').forEach(line => {
       const m = line.match(ING_RE);
-      addIngRow(m
+      r.ingredients.push(m
         ? { amount: m[1].trim(), unit: (m[3] || '').trim(), name: m[4].trim() }
         : { amount: '', unit: '', name: line });
     });
+    save();
+    ocrDialog.close();
+    openDetail(r.id);
+    return;
+  }
+  ocrLines('ocr-ingredients').forEach(line => {
+    const m = line.match(ING_RE);
+    addIngRow(m
+      ? { amount: m[1].trim(), unit: (m[3] || '').trim(), name: m[4].trim() }
+      : { amount: '', unit: '', name: line });
+  });
   ocrDialog.close();
 };
 
 document.getElementById('btn-append-steps').onclick = () => {
-  const add = document.getElementById('ocr-steps').value.split('\n').map(s => s.trim()).filter(Boolean);
+  if (ocrMode === 'detail') {
+    const r = ocrTargetRecipe();
+    if (!r) return;
+    ocrLines('ocr-steps').forEach(line => r.steps.push(line));
+    save();
+    ocrDialog.close();
+    openDetail(r.id);
+    return;
+  }
+  const add = ocrLines('ocr-steps');
   if (add.length) {
     form.steps.value = (form.steps.value.trim() ? form.steps.value.replace(/\s+$/, '') + '\n' : '') + add.join('\n');
   }
@@ -1015,6 +1053,15 @@ document.getElementById('btn-append-note').onclick = () => {
     document.getElementById('ocr-ingredients').value.trim(),
     document.getElementById('ocr-steps').value.trim(),
   ].filter(Boolean).join('\n\n');
+  if (ocrMode === 'detail') {
+    const r = ocrTargetRecipe();
+    if (!r || !txt) return;
+    r.note = (r.note ? r.note.replace(/\s+$/, '') + '\n' : '') + txt;
+    save();
+    ocrDialog.close();
+    openDetail(r.id);
+    return;
+  }
   if (txt) form.note.value = (form.note.value.trim() ? form.note.value.replace(/\s+$/, '') + '\n' : '') + txt;
   ocrDialog.close();
 };
