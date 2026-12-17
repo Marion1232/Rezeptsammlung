@@ -1,0 +1,30 @@
+# 🍲 Rezeptesammlung
+
+Eine einzige HTML-Datei zum Verwalten eigener Rezepte – ohne Build, ohne Server, ohne Installation. Einfach `index.html` im Browser öffnen (Doppelklick genügt).
+
+## Features
+
+- **Rezepte anlegen, bearbeiten, löschen** – Zutaten, Schritte, Zeit, Portionen, optionales Foto
+- **Tags statt Kategorien** – freie Tags mit Komma trennen (Vorschläge vorhanden), Filter über Tag-Chips
+- **Rezeptbilder** – Foto pro Rezept, verkleinert gespeichert; Vorschau in der Übersicht und Detailansicht
+- **Mengen-Umrechnung** – Portionszahl in der Detailansicht ändern, alle Zutatenmengen rechnen sich live um
+- **📅 Wochenplan** – Mo–So mit Rezept und Portionen füllen, per Knopfdruck daraus eine Einkaufsliste bauen
+- **🛒 Einkaufsliste** – Rezepte mit Portionen zusammenfassen, gleiche Zutaten werden addiert; abhakbar und druckbar
+- **Rezept per Foto/Screenshot hinzufügen** – Bild reinziehen oder Strg+V; Texterkennung (OCR, Deutsch) läuft direkt im Browser, erkannte Zutaten und Schritte sind vorbefüllt und korrigierbar
+- **Koch-Zähler & Vorschläge** – „🍳 Gekocht!"-Button zählt mit; „💡 Vorschläge" zeigt, was lange nicht mehr gekocht wurde
+- **Suche & Sortierung** – Volltextsuche über Titel, Tags und Zutaten; Sortierung u. a. nach „häufig gekocht"
+- **Notizen** – freies Notizfeld pro Rezept für Anpassungen und Erfahrungen
+- **→ Bring! senden** – fertige Einkaufsliste in die Zwischenablage kopieren oder per Teilen-Dialog (Mobil) an die Bring!-App übergeben
+- **Export/Import** – alles als JSON-Datei sichern oder übertragen
+
+## Datenhaltung
+
+- Rezepte liegen im `localStorage` unter `rezeptesammlung.v1`, der Wochenplan unter `rezeptesammlung.plan.v1` – dauerhaft pro Gerät, kein Account nötig
+- Alte Daten mit `category`-Feld werden beim Laden automatisch zu `tags` migriert
+- Fotos füllen den Browser-Speicher; regelmäßiger **Export** als JSON ist die Sicherung
+
+## Hinweise
+
+- **Bring!-Anbindung:** Bring! hat keine öffentliche Schnittstelle und blockiert direkte Zugriffe aus Webseiten (CORS). Die App übergibt die Liste deshalb per Zwischenablage bzw. mobilen Teilen-Dialog – zuverlässig, ohne dein Bring!-Konto preiszugeben.
+- Die **Foto-Texterkennung** lädt einmalig eine OCR-Bibliothek (Tesseract.js) – dafür wird kurz eine Internetverbindung benötigt. Alles andere läuft komplett offline.
+- Für eine Online-Bereitstellung (z. B. GitHub Pages) funktioniert die Datei unverändert.
