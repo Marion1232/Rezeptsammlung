@@ -13,6 +13,8 @@ Eine einzige HTML-Datei zum Verwalten eigener Rezepte – ohne Build, ohne Serve
 - **Rezept per Foto/Screenshot hinzufügen** – Bild reinziehen oder Strg+V; Texterkennung (OCR, Deutsch) läuft direkt im Browser, erkannte Zutaten und Schritte sind vorbefüllt und korrigierbar
 - **Koch-Zähler & Vorschläge** – „🍳 Gekocht!"-Button zählt mit; „💡 Vorschläge" zeigt, was lange nicht mehr gekocht wurde
 - **Suche & Sortierung** – Volltextsuche über Titel, Tags und Zutaten; Sortierung u. a. nach „häufig gekocht"
+- **🔗 Link-Import** – Rezept-URL einfügen; die Seite wird ausgewertet (strukturierte Rezeptdaten wie JSON-LD bevorzugt, sonst Text-Heuristik) und als ausfüllbares Formular angezeigt. Je nach Seite kann der Abruf blockiert sein – dann funktioniert immer Screenshot + Foto-Import
+- **📸 Text aus Bild ergänzen** – im Rezept-Formular: erkannte Zeilen an Zutaten oder Zubereitung anhängen oder in die Notiz einfügen
 - **Notizen** – freies Notizfeld pro Rezept für Anpassungen und Erfahrungen
 - **→ Bring! senden** – fertige Einkaufsliste in die Zwischenablage kopieren oder per Teilen-Dialog (Mobil) an die Bring!-App übergeben
 - **Export/Import** – alles als JSON-Datei sichern oder übertragen
