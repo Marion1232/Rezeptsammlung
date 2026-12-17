@@ -208,6 +208,17 @@
     color: var(--ink);
   }
   #bring-items button { display: block; width: 100%; text-align: left; margin-bottom: .35rem; }
+  .img-row { display: flex; gap: .5rem; flex-wrap: wrap; margin-bottom: 1rem; }
+  .img-row img { width: calc(33.3% - .35rem); height: 90px; object-fit: cover; border-radius: 8px; cursor: zoom-in; }
+  .detail > img { cursor: zoom-in; }
+  .img-preview-row { display: flex; gap: .6rem; flex-wrap: wrap; }
+  .img-preview-row div { position: relative; }
+  .img-preview-row img { width: 90px; height: 70px; object-fit: cover; border-radius: 8px; }
+  .img-preview-row button {
+    position: absolute; top: -7px; right: -7px; background: var(--ink); color: #fff;
+    border-radius: 50%; width: 20px; height: 20px; padding: 0; font-size: .7rem; line-height: 1;
+  }
+  #tag-chips { margin: .5rem 0 0; }
   @media print { header, .toolbar, .badge-bar, button, .scale-box { display: none !important; } }
 </style>
 </head>
@@ -299,16 +310,17 @@
     </div>
     <form id="recipe-form">
       <div class="field"><label>Titel</label><input name="title" required></div>
-      <div class="field"><label>Tags (mit Komma trennen, z. B. schnell, Pasta, vegetarisch)</label>
+      <div class="field"><label>Tags (mit Komma trennen oder unten anklicken)</label>
         <input name="tags" list="tag-suggestions" placeholder="schnell, Pasta, …">
         <datalist id="tag-suggestions"></datalist>
+        <div id="tag-chips" class="badge-bar"></div>
       </div>
       <div class="row">
         <div class="field"><label>Zeit (Minuten)</label><input name="time" type="number" min="1" value="30"></div>
         <div class="field"><label>Portionen</label><input name="servings" type="number" min="1" value="2"></div>
       </div>
-      <div class="field"><label>Foto (optional – wird verkleinert gespeichert)</label>
-        <input name="image" type="file" accept="image/*">
+      <div class="field"><label>Fotos (optional – mehrere möglich, werden verkleinert gespeichert)</label>
+        <input name="image" type="file" accept="image/*" multiple>
         <div id="img-preview" style="margin-top:.5rem"></div>
       </div>
       <div class="field"><label>Zutaten</label>
@@ -397,6 +409,10 @@
   </div>
 </dialog>
 
+<div id="lightbox" class="hidden" style="position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:999;display:flex;align-items:center;justify-content:center;cursor:zoom-out" onclick="this.classList.add('hidden')">
+  <img style="max-width:94%;max-height:94%;border-radius:8px" alt="">
+</div>
+
 <script>
 const STORAGE_KEY = 'rezeptesammlung.v1';
 const PLAN_KEY = 'rezeptesammlung.plan.v1';
@@ -416,16 +432,19 @@ const suggestDialog = document.getElementById('suggest-dialog');
 let recipes = [];
 let activeTag = '';
 let shopList = [];
-let pendingImage = null;
+let pendingImages = [];
 let detailServings = 0;
 
 function load() {
   const saved = localStorage.getItem(STORAGE_KEY);
   recipes = saved ? JSON.parse(saved) : [];
-  recipes.forEach(r => {
-    if (r.category && !r.tags) { r.tags = [r.category]; delete r.category; }
-    if (!Array.isArray(r.tags)) r.tags = [];
-  });
+  recipes.forEach(migrateRecipe);
+}
+function migrateRecipe(r) {
+  if (r.category && !r.tags) { r.tags = [r.category]; delete r.category; }
+  if (!Array.isArray(r.tags)) r.tags = [];
+  if (r.image && !(Array.isArray(r.images) && r.images.length)) r.images = [r.image];
+  if (!Array.isArray(r.images)) r.images = [];
 }
 function save() {
   try {
@@ -472,7 +491,8 @@ function render() {
   list.forEach(r => {
     const card = document.createElement('div');
     card.className = 'card';
-    card.innerHTML = `${r.image ? `<img class="thumb" src="${r.image}" alt="">` : ''}
+    const thumb = (r.images && r.images[0]) || r.image;
+    card.innerHTML = `${thumb ? `<img class="thumb" src="${thumb}" alt="">` : ''}
       <h3>${esc(r.title)}</h3>
       <div class="meta"><span>⏱ ${r.time} min</span><span>🍽 ${r.servings} P.</span><span>🔁 ${cookLabel(r)}</span></div>
       ${(r.tags || []).length ? `<div style="margin-top:.5rem">${r.tags.map(t => `<span class="tagchip">${esc(t)}</span>`).join(' ')}</div>` : ''}`;
@@ -509,7 +529,7 @@ function openDetail(id) {
         <button class="close-x" onclick="detailDialog.close()">✕</button>
       </div>
     </div>
-    ${r.image ? `<img src="${r.image}" alt="">` : ''}
+    ${renderDetailImages(r)}
     <div class="meta"><span>⏱ ${r.time} min</span><span>🍽 ${r.servings} Portionen (Original)</span>${(r.tags || []).map(t => `<span class="tagchip">${esc(t)}</span>`).join(' ')}<span>🔁 ${cookLabel(r)}</span></div>
     <h4>Zutaten</h4>
     <div class="scale-box">
@@ -527,6 +547,22 @@ function openDetail(id) {
   };
   renderDetailIngredients(r);
   detailDialog.showModal();
+}
+
+function renderDetailImages(r) {
+  const imgs = (r.images && r.images.length ? r.images : (r.image ? [r.image] : []));
+  if (!imgs.length) return '';
+  const main = `<img src="${imgs[0]}" alt="" onclick="showImage(this.src)">`;
+  const rest = imgs.length > 1
+    ? `<div class="img-row">${imgs.slice(1).map(src => `<img src="${src}" alt="" onclick="showImage(this.src)">`).join('')}</div>`
+    : '';
+  return main + rest;
+}
+
+function showImage(src) {
+  const lb = document.getElementById('lightbox');
+  lb.querySelector('img').src = src;
+  lb.classList.remove('hidden');
 }
 
 function renderDetailIngredients(r) {
@@ -580,11 +616,44 @@ function editRecipe(id) {
   openForm(r);
 }
 
+function renderImgPreview() {
+  const box = document.getElementById('img-preview');
+  box.innerHTML = pendingImages.length
+    ? `<div class="img-preview-row">${pendingImages.map((src, i) =>
+        `<div><img src="${src}" alt=""><button type="button" data-rm-img="${i}">×</button></div>`).join('')}</div>`
+    : '';
+  box.querySelectorAll('[data-rm-img]').forEach(btn => {
+    btn.onclick = () => {
+      pendingImages.splice(+btn.dataset.rmImg, 1);
+      renderImgPreview();
+    };
+  });
+}
+
+function renderTagChips() {
+  const box = document.getElementById('tag-chips');
+  const current = form.tags.value.split(',').map(s => s.trim()).filter(Boolean);
+  box.innerHTML = '';
+  allTags().forEach(t => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'badge' + (current.includes(t) ? ' active' : '');
+    b.textContent = t;
+    b.onclick = () => {
+      const cur = form.tags.value.split(',').map(s => s.trim()).filter(Boolean);
+      const next = cur.includes(t) ? cur.filter(x => x !== t) : [...cur, t];
+      form.tags.value = next.join(', ');
+      renderTagChips();
+    };
+    box.appendChild(b);
+  });
+}
+
 function openForm(r) {
   form.reset();
   ingList.innerHTML = '';
-  document.getElementById('img-preview').innerHTML = '';
-  pendingImage = null;
+  pendingImages = [];
+  renderImgPreview();
   document.getElementById('form-title').textContent = r ? 'Rezept bearbeiten' : 'Neues Rezept';
   if (r) {
     form.title.value = r.title;
@@ -594,22 +663,27 @@ function openForm(r) {
     form.steps.value = r.steps.join('\n');
     form.note.value = r.note || '';
     r.ingredients.forEach(addIngRow);
-    if (r.image) {
-      pendingImage = r.image;
-      document.getElementById('img-preview').innerHTML = `<img src="${r.image}" style="max-width:160px;border-radius:8px;">`;
-    }
+    pendingImages = (r.images && r.images.length ? [...r.images] : (r.image ? [r.image] : []));
+    renderImgPreview();
   } else {
     addIngRow();
   }
+  renderTagChips();
   form.dataset.id = r ? r.id : '';
   formDialog.showModal();
 }
 
+form.tags.oninput = () => renderTagChips();
+
 form.image.onchange = async () => {
-  const file = form.image.files[0];
-  if (!file) return;
-  pendingImage = await compressImage(file);
-  document.getElementById('img-preview').innerHTML = `<img src="${pendingImage}" style="max-width:160px;border-radius:8px;">`;
+  const files = [...form.image.files];
+  form.image.value = '';
+  if (!files.length) return;
+  for (const file of files) {
+    if (pendingImages.length >= 10) { alert('Maximal 10 Fotos pro Rezept.'); break; }
+    pendingImages.push(await compressImage(file));
+  }
+  renderImgPreview();
 };
 
 function compressImage(file, maxSide = 900) {
@@ -650,13 +724,15 @@ form.addEventListener('submit', e => {
     ingredients: ings,
     steps: form.steps.value.split('\n').map(s => s.trim()).filter(Boolean),
     note: form.note.value.trim() || undefined,
-    image: pendingImage || undefined,
+    image: pendingImages[0] || undefined,
+    images: [...pendingImages],
   };
   const prev = recipes.find(r => r.id === data.id);
   if (prev) {
     data.cookedCount = prev.cookedCount;
     data.lastCooked = prev.lastCooked;
-    if (!pendingImage) data.image = prev.image;
+    if (!pendingImages.length) data.images = prev.images || (prev.image ? [prev.image] : []);
+    data.image = data.images[0] || undefined;
     recipes[recipes.indexOf(prev)] = data;
   } else {
     recipes.push(data);
@@ -689,8 +765,7 @@ importFile.onchange = () => {
     const existing = new Set(recipes.map(r => r.id));
     data.forEach(r => {
       if (existing.has(r.id)) return;
-      if (r.category && !r.tags) { r.tags = [r.category]; delete r.category; }
-      if (!Array.isArray(r.tags)) r.tags = [];
+      migrateRecipe(r);
       recipes.push(r);
     });
     save(); render();
@@ -1120,10 +1195,9 @@ function fillFormDraft(draft) {
   form.steps.value = draft.steps.join('\n');
   ingList.innerHTML = '';
   (draft.ingredients.length ? draft.ingredients : [{ amount: '', unit: '', name: '' }]).forEach(addIngRow);
-  pendingImage = draft.image;
-  if (pendingImage) {
-    document.getElementById('img-preview').innerHTML = `<img src="${pendingImage}" style="max-width:160px;border-radius:8px;">`;
-  }
+  pendingImages = draft.image ? [draft.image] : [];
+  renderImgPreview();
+  renderTagChips();
 }
 
 document.getElementById('btn-ocr-use').onclick = () => {
@@ -1136,7 +1210,6 @@ document.getElementById('btn-ocr-use').onclick = () => {
     title: document.getElementById('ocr-title').value.trim() || 'Neues Rezept (aus Foto)',
     ingredients: ings,
     steps: document.getElementById('ocr-steps').value.split('\n').map(s => s.trim()).filter(Boolean),
-    image: ocrImageData || undefined,
   };
   ocrDialog.close();
   fillFormDraft(draft);
