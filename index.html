@@ -214,7 +214,7 @@
 <body>
 
 <header>
-  <h1>🍲 Rezeptesammlung</h1>
+  <h1 id="home" style="cursor:pointer" title="Zurück zur Startseite">🍲 Rezeptesammlung</h1>
   <div class="actions">
     <button id="btn-suggest">💡 Vorschläge</button>
     <button id="btn-plan">📅 Wochenplan</button>
@@ -703,6 +703,11 @@ function showView(id) {
   ['view-list', 'view-plan', 'view-shop'].forEach(v =>
     document.getElementById(v).classList.toggle('hidden', v !== id));
 }
+
+document.getElementById('home').onclick = () => {
+  showView('view-list');
+  render();
+};
 
 function renderShopPickers() {
   const box = document.getElementById('shop-pickers');
