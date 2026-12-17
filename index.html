@@ -338,6 +338,9 @@
       <div class="field"><label>Notiz (Anpassungen, Tipps, was gut/bad war …)</label>
         <textarea name="note" rows="3" placeholder="z. B. nächstes Mal mehr Salz, doppelt gekocht …"></textarea>
       </div>
+      <div class="field"><label>Link zum Originalrezept (optional)</label>
+        <input name="sourceUrl" type="url" placeholder="https://…">
+      </div>
       <button type="submit" class="btn-primary">Speichern</button>
     </form>
   </div>
@@ -532,6 +535,7 @@ function openDetail(id) {
       </div>
     </div>
     ${renderDetailImages(r)}
+    ${r.sourceUrl ? `<p style="margin:0 0 1rem"><a href="${esc(r.sourceUrl)}" target="_blank" rel="noopener" style="color:var(--accent-dark)">🔗 Originalrezept öffnen</a></p>` : ''}
     <div class="meta"><span>⏱ ${r.time} min</span><span>🍽 ${r.servings} Portionen (Original)</span>${(r.tags || []).map(t => `<span class="tagchip">${esc(t)}</span>`).join(' ')}<span>🔁 ${cookLabel(r)}</span></div>
     <h4>Zutaten</h4>
     <div class="scale-box">
@@ -664,6 +668,7 @@ function openForm(r) {
     form.servings.value = r.servings;
     form.steps.value = r.steps.join('\n');
     form.note.value = r.note || '';
+    form.sourceUrl.value = r.sourceUrl || '';
     r.ingredients.forEach(addIngRow);
     pendingImages = (r.images && r.images.length ? [...r.images] : (r.image ? [r.image] : []));
     renderImgPreview();
@@ -726,6 +731,7 @@ form.addEventListener('submit', e => {
     ingredients: ings,
     steps: form.steps.value.split('\n').map(s => s.trim()).filter(Boolean),
     note: form.note.value.trim() || undefined,
+    sourceUrl: form.sourceUrl.value.trim() || undefined,
     image: pendingImages[0] || undefined,
     images: [...pendingImages],
   };
@@ -1194,6 +1200,7 @@ function fillFormDraft(draft) {
   form.tags.value = (draft.tags || []).join(', ');
   if (draft.time) form.time.value = draft.time;
   if (draft.servings) form.servings.value = draft.servings;
+  if (draft.sourceUrl) form.sourceUrl.value = draft.sourceUrl;
   form.steps.value = draft.steps.join('\n');
   ingList.innerHTML = '';
   (draft.ingredients.length ? draft.ingredients : [{ amount: '', unit: '', name: '' }]).forEach(addIngRow);
@@ -1406,6 +1413,7 @@ document.getElementById('btn-url-use').onclick = () => {
     tags: document.getElementById('url-tags').value.split(',').map(s => s.trim()).filter(Boolean),
     ingredients: ings,
     steps: document.getElementById('url-steps').value.split('\n').map(s => s.trim()).filter(Boolean),
+    sourceUrl: urlInput.value.trim() || undefined,
     image: undefined,
   };
   urlDialog.close();
