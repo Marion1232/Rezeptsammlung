@@ -12,7 +12,7 @@ Eine einzige HTML-Datei zum Verwalten eigener Rezepte – ohne Build, ohne Serve
 - **Mengen-Umrechnung** – Portionszahl in der Detailansicht ändern, alle Zutatenmengen rechnen sich live um
 - **📅 Wochenplan** – Mo–So mit Rezept und Portionen füllen, per Knopfdruck daraus eine Einkaufsliste bauen
 - **🛒 Einkaufsliste** – Rezepte mit Portionen zusammenfassen, gleiche Zutaten werden addiert; abhakbar und druckbar
-- **Rezept per Foto/Screenshot hinzufügen** – Bild reinziehen oder Strg+V; Texterkennung (OCR, Deutsch) läuft direkt im Browser. Zeilen werden bereinigt und auf Plausibilität geprüft: Aufzählungszeichen-Müll, Einleitungssätze und Fragmente werden verworfen statt übernommen – lieber leer als Schrott. Erkannte Zutaten und Schritte sind vorbefüllt und korrigierbar
+- **Rezept per Foto/Screenshot hinzufügen** – Bild reinziehen oder Strg+V; Texterkennung (OCR, Deutsch) läuft direkt im Browser. Zeilen werden bereinigt und auf Plausibilität geprüft; ist die Erkennung insgesamt zu unsicher (z. B. dunkle, gestylte Rezeptkarten), bleiben die Felder leer statt Müll einzutragen
 - **Koch-Zähler & Vorschläge** – „🍳 Gekocht!"-Button zählt mit; „💡 Vorschläge" zeigt, was lange nicht mehr gekocht wurde
 - **Suche & Sortierung** – Volltextsuche über Titel, Tags und Zutaten; Sortierung u. a. nach „häufig gekocht"
 - **🔗 Link-Import** – Rezept-URL einfügen; die Seite wird ausgewertet (strukturierte Rezeptdaten wie JSON-LD bevorzugt, sonst Text-Heuristik) und als ausfüllbares Formular angezeigt. Je nach Seite kann der Abruf blockiert sein – dann funktioniert immer Screenshot + Foto-Import
