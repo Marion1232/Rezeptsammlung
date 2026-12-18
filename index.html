@@ -948,7 +948,6 @@ form.addEventListener('submit', e => {
     data.createdAt = form.createdAt.value || prev.createdAt || undefined;
     data.cookedCount = prev.cookedCount;
     data.lastCooked = prev.lastCooked;
-    if (!pendingImages.length) data.images = prev.images || (prev.image ? [prev.image] : []);
     data.image = data.images[0] || undefined;
     recipes[recipes.indexOf(prev)] = data;
   } else {
