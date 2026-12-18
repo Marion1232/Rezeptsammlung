@@ -1483,6 +1483,38 @@ function ideaEmoji(idea) {
   return '🍽️';
 }
 
+const commonsCache = new Map();
+
+async function fetchCommonsImage(q) {
+  const key = q.toLowerCase();
+  if (commonsCache.has(key)) return commonsCache.get(key);
+  let url = null;
+  const terms = [q];
+  const first = q.split(/\s+/)[0];
+  if (first && first.toLowerCase() !== key) terms.push(first);
+  for (const term of terms) {
+    try {
+      const api = 'https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6'
+        + '&gsrsearch=' + encodeURIComponent(term + ' filetype:bitmap')
+        + '&gsrlimit=6&prop=imageinfo&iiprop=url&iiurlwidth=480&format=json&origin=*';
+      const res = await fetch(api);
+      if (!res.ok) continue;
+      const data = await res.json();
+      const pages = Object.values(data?.query?.pages || {});
+      const cands = pages
+        .map(p => p?.imageinfo?.[0]?.thumburl)
+        .filter(u => u && /\.(jpe?g|png)/i.test(u));
+      if (cands.length) {
+        const rand = mulberry32(todaySeed() + term.length * 131);
+        url = cands[Math.floor(rand() * cands.length)];
+        break;
+      }
+    } catch (e) { /* nächster Fallback */ }
+  }
+  commonsCache.set(key, url);
+  return url;
+}
+
 function dailyIdeas() {
   const flavor = userFlavorWords();
   const scored = WEB_IDEAS
@@ -1516,6 +1548,14 @@ document.getElementById('btn-web-ideas').onclick = () => {
     emoji.className = 'idea-emoji';
     emoji.textContent = ideaEmoji(idea);
     media.append(emoji);
+    fetchCommonsImage(idea.q).then(u => {
+      if (!u || !media.isConnected) return;
+      const img = document.createElement('img');
+      img.className = 'idea-img';
+      img.alt = '';
+      img.onload = () => media.appendChild(img);
+      img.src = u;
+    });
     const text = document.createElement('div');
     text.innerHTML = `<strong>${esc(idea.title)}</strong><div class="why">${matches.length ? 'passt zu: ' + esc(matches.join(', ')) : 'Idee für Abwechslung'}</div>`;
     const actions = document.createElement('div');
