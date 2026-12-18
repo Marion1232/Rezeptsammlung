@@ -1869,6 +1869,90 @@ function heuristicDraft(text) {
   };
 }
 
+const JINA_NAV_JUNK = /^(mehr entdecken|natur entdecken|entdecken|weiterlesen|jetzt kaufen|in den warenkorb|in den einkaufswagen|zum inhalt|nach oben|teilen|drucken|merken|kommentieren|bewerten|rezensionen|newsletter|abonnieren|anmelden|abmelden|login|logout|registrieren|suche|suchen|menü|menu|startseite|home|facebook|instagram|pinterest|youtube|tiktok|whatsapp|e-?mail|mehr anzeigen|weniger anzeigen|follow|share|print|save|pin it|back to top|skip to content)$/i;
+
+function markdownToPlainLine(l) {
+  let s = String(l).trim();
+  s = s.replace(/^#{1,6}\s*/, '');
+  s = s.replace(/!\[[^\]]*\]\([^)]*\)/g, '');
+  s = s.replace(/\[([^\]]*)\]\([^)]*\)/g, '$1');
+  s = s.replace(/^[\|>\-–—*+•]+\s*/, '');
+  s = s.replace(/\|/g, ' ');
+  s = s.replace(/[*_`~]+/g, '');
+  return s.replace(/\s+/g, ' ').trim();
+}
+
+function jinaToDraft(text) {
+  let title = '';
+  const body = [];
+  for (const raw of String(text).split('\n')) {
+    const l = raw.trim();
+    const tm = l.match(/^(?:Title|Titel)\s*:\s*(.+)$/i);
+    if (tm) { if (!title) title = tm[1].trim(); continue; }
+    if (/^(?:URL Source|Markdown Content|Published Time|Crawling URL|Warning)\s*:/i.test(l)) continue;
+    body.push(raw);
+  }
+  if (!title) {
+    const h = body.find(x => /^#{1,2}\s+\S/.test(x.trim()));
+    if (h) title = markdownToPlainLine(h);
+  }
+  let mode = null;
+  const ingredients = [];
+  const steps = [];
+  for (const raw of body) {
+    const trimmed = raw.trim();
+    const plain = markdownToPlainLine(raw);
+    if (!plain) continue;
+    if (/^[-*+]\s*\[[^\]]+\]\([^)]*\)\s*$/.test(trimmed)) continue;
+    if (/^\[[^\]]+\]\([^)]*\)\s*$/.test(trimmed)) continue;
+    const headText = plain.replace(/:$/, '').trim();
+    const isHeading = /^#{1,6}\s/.test(trimmed) || /^\*\*[^*]+\*\*:?$/.test(trimmed);
+    const isSectionLabel = !trimmed.includes('](') && !/^[-*+>|]/.test(trimmed) && trimmed.length < 40;
+    if (isHeading || (isSectionLabel && /^(?:zutaten|ingredients|zubereitung|anleitung|instructions|preparation|method|schritte)\b/i.test(headText))) {
+      if (/^(?:zutaten|ingredients)\b/i.test(headText)) mode = 'ing';
+      else if (/^(?:zubereitung|anleitung|instructions|preparation|method|schritte)\b/i.test(headText)) mode = 'step';
+      else mode = null;
+      continue;
+    }
+    if (JINA_NAV_JUNK.test(headText) || /\s(kaufen|bestellen)$/i.test(headText)) continue;
+    if (mode === 'ing') {
+      if (/^(?:portionen?|servings|serves)$/i.test(headText) || /cook(?:ing)? mode/i.test(headText)) continue;
+      if (plausibleIngredient(headText)) ingredients.push(headText);
+    } else if (mode === 'step') {
+      const s = headText.replace(/^\d+[.)]\s*/, '');
+      if (plausibleStep(s)) steps.push(s);
+    }
+  }
+  let servings, time;
+  const all = body.map(markdownToPlainLine).join('\n');
+  const sm = all.match(/(?:für|for)\s+(\d+)\s*(?:Portionen|Personen|Servings)\b/i) || all.match(/(\d+)\s*(?:Portionen|Personen|Servings)\b/i);
+  if (sm) servings = Math.min(50, +sm[1]);
+  const tm2 = all.match(/(?:gesamtzeit|zubereitungszeit|vorbereitungszeit|fertig in|in etwa|in nur)\s*:?\s*(\d+)\s*(?:Minuten|min)\b/i) || all.match(/^(\d+)\s*(?:Minuten|min)\b/im);
+  if (tm2) time = Math.min(600, +tm2[1]);
+  if (!ingredients.length && !steps.length) return heuristicDraft(text);
+  const seen = new Set();
+  const uniqueIng = [];
+  for (const line of ingredients) {
+    const key = line.toLowerCase()
+      .replace(/\(.*?\)/g, '')
+      .replace(/nach geschmack/g, '')
+      .replace(/^[\d½¼¾.,/\s]+/, '')
+      .replace(/\s+/g, ' ').trim();
+    if (key && seen.has(key)) continue;
+    seen.add(key);
+    uniqueIng.push(line);
+  }
+  return {
+    title: title || 'Importiertes Rezept',
+    servings,
+    time,
+    tags: [],
+    ingredients: uniqueIng.map(toIngredient).filter(Boolean),
+    steps,
+    image: undefined,
+  };
+}
+
 function extractJsonLdRecipes(doc) {
   const out = [];
   doc.querySelectorAll('script[type="application/ld+json"]').forEach(s => {
@@ -1975,7 +2059,7 @@ document.getElementById('btn-url-load').onclick = async () => {
       }
     } catch (proxyErr) {
       const text = await fetchJinaText(url);
-      draft = heuristicDraft(text);
+      draft = jinaToDraft(text);
       note = 'Direkter Abruf blockiert – über Textdienst geladen, bitte besonders prüfen:';
     }
     document.getElementById('url-title').value = draft.title;
