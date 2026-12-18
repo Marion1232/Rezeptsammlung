@@ -699,9 +699,35 @@ function foodSearchTerms(title) {
 
 const COMMONS_JUNK = /\b(map|karte|logo|flag|flagge|statue|skulptur|sculpture|figurine|figur|coat|wappen|diagram|chart|drawing|zeichnung|sign|schild|monument|denkmal|building|gebäude|street|straße|painting|gemälde|portrait|engel|angel)\b/i;
 
+const imgSuggestDismissed = new Set(JSON.parse(localStorage.getItem('img-suggest-dismissed') || '[]'));
+
+function persistImgSuggest() {
+  try { localStorage.setItem('img-suggest-dismissed', JSON.stringify([...imgSuggestDismissed])); } catch (e) { /* egal */ }
+}
+
+function dismissImgSuggest(r) {
+  imgSuggestDismissed.add(r.id);
+  persistImgSuggest();
+  renderImgSuggestOff(document.getElementById('detail-img-suggest'), r);
+}
+
+function renderImgSuggestOff(box, r) {
+  if (!box) return;
+  box.innerHTML = '<div class="img-suggest-status">🚫 Kein Beispielbild gewünscht <button id="btn-reshow-sugg" style="margin-left:.5rem">💡 Doch Vorschlag zeigen</button></div>';
+  box.querySelector('#btn-reshow-sugg').onclick = () => {
+    imgSuggestDismissed.delete(r.id);
+    persistImgSuggest();
+    renderDetailImgSuggest(r);
+  };
+}
+
 async function renderDetailImgSuggest(r) {
   const box = document.getElementById('detail-img-suggest');
   if (!box) return;
+  if (imgSuggestDismissed.has(r.id)) {
+    renderImgSuggestOff(box, r);
+    return;
+  }
   box.innerHTML = '<div class="img-suggest-status">🔍 Beispielbild wird gesucht …</div>';
   const terms = foodSearchTerms(r.title);
   const t = cleanSearchTitle(r.title);
@@ -719,8 +745,10 @@ async function renderDetailImgSuggest(r) {
       <div style="display:flex;gap:.4rem;flex-wrap:wrap">
         <button class="btn-accent" id="btn-use-sugg">📸 Übernehmen</button>
         <button id="btn-next-sugg">🔄 Anderes Bild</button>
+        <button id="btn-dismiss-sugg">🚫 Kein Bild</button>
       </div>
     </div>`;
+  box.querySelector('#btn-dismiss-sugg').onclick = () => dismissImgSuggest(r);
   box.querySelector('#btn-next-sugg').onclick = () => {
     detailImgAttempt++;
     renderDetailImgSuggest(r);
