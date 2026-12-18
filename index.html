@@ -332,8 +332,8 @@
         <input name="createdAt" type="date">
       </div>
       <div class="row">
-        <div class="field"><label>Zeit (Minuten)</label><input name="time" type="number" min="1" value="30"></div>
-        <div class="field"><label>Portionen</label><input name="servings" type="number" min="1" value="2"></div>
+        <div class="field"><label>Zeit in Minuten (optional)</label><input name="time" type="number" min="1"></div>
+        <div class="field"><label>Portionen (optional)</label><input name="servings" type="number" min="1"></div>
       </div>
       <div class="field"><label>Fotos (optional – mehrere möglich, werden verkleinert gespeichert)</label>
         <input name="image" type="file" accept="image/*" multiple>
@@ -519,7 +519,7 @@ function render() {
     const thumb = (r.images && r.images[0]) || r.image;
     card.innerHTML = `${thumb ? `<img class="thumb" src="${thumb}" alt="">` : ''}
       <h3>${esc(r.title)}</h3>
-      <div class="meta"><span>⏱ ${r.time} min</span><span>🍽 ${r.servings} P.</span><span>🔁 ${cookLabel(r)}</span></div>
+      <div class="meta">${r.time ? `<span>⏱ ${r.time} min</span>` : ''}${r.servings ? `<span>🍽 ${r.servings} P.</span>` : ''}<span>🔁 ${cookLabel(r)}</span></div>
       ${(r.tags || []).length ? `<div style="margin-top:.5rem">${r.tags.map(t => `<span class="tagchip">${esc(t)}</span>`).join(' ')}</div>` : ''}`;
     card.onclick = () => openDetail(r.id);
     grid.appendChild(card);
@@ -556,18 +556,19 @@ function openDetail(id) {
     </div>
     ${renderDetailImages(r)}
     ${r.sourceUrl ? `<p style="margin:0 0 1rem"><a href="${esc(r.sourceUrl)}" target="_blank" rel="noopener" style="color:var(--accent-dark)">🔗 Originalrezept öffnen</a></p>` : ''}
-    <div class="meta">${r.createdAt ? `<span>📅 ${formatDate(r.createdAt)}</span>` : ''}<span>⏱ ${r.time} min</span><span>🍽 ${r.servings} Portionen (Original)</span>${(r.tags || []).map(t => `<span class="tagchip">${esc(t)}</span>`).join(' ')}<span>🔁 ${cookLabel(r)}</span></div>
+    <div class="meta">${r.createdAt ? `<span>📅 ${formatDate(r.createdAt)}</span>` : ''}${r.time ? `<span>⏱ ${r.time} min</span>` : ''}${r.servings ? `<span>🍽 ${r.servings} Portionen (Original)</span>` : ''}${(r.tags || []).map(t => `<span class="tagchip">${esc(t)}</span>`).join(' ')}<span>🔁 ${cookLabel(r)}</span></div>
     <h4>Zutaten</h4>
-    <div class="scale-box">
+    ${r.servings ? `<div class="scale-box">
       <label for="detail-servings" style="font-size:.9rem">Portionen:</label>
       <input id="detail-servings" type="number" min="1" max="50" value="${r.servings}">
       <span style="color:var(--muted);font-size:.85rem">Mengen werden automatisch umgerechnet</span>
-    </div>
+    </div>` : ''}
     <ul id="detail-ing"></ul>
     <h4>Zubereitung</h4>
     ${renderSteps(r.steps)}
     ${r.note ? `<h4>📝 Notiz</h4><p style="white-space:pre-wrap;line-height:1.5">${esc(r.note)}</p>` : ''}`;
-  document.getElementById('detail-servings').oninput = e => {
+  const ds = document.getElementById('detail-servings');
+  if (ds) ds.oninput = e => {
     detailServings = Math.max(1, +e.target.value || r.servings);
     renderDetailIngredients(r);
   };
@@ -604,7 +605,7 @@ function showImage(src) {
 }
 
 function renderDetailIngredients(r) {
-  const factor = detailServings / r.servings;
+  const factor = r.servings && detailServings ? detailServings / r.servings : 1;
   document.getElementById('detail-ing').innerHTML = r.ingredients.map(i => {
     const num = parseFloat(String(i.amount).replace(',', '.'));
     const scaled = isNaN(num) ? i.amount : formatAmount(num * factor);
@@ -697,8 +698,8 @@ function openForm(r) {
   if (r) {
     form.title.value = r.title;
     form.tags.value = (r.tags || []).join(', ');
-    form.time.value = r.time;
-    form.servings.value = r.servings;
+    form.time.value = r.time || '';
+    form.servings.value = r.servings || '';
     form.steps.value = r.steps.join('\n');
     form.note.value = r.note || '';
     form.sourceUrl.value = r.sourceUrl || '';
@@ -759,8 +760,8 @@ form.addEventListener('submit', e => {
     id: form.dataset.id || 'r-' + Date.now(),
     title: form.title.value.trim(),
     tags: form.tags.value.split(',').map(s => s.trim()).filter(Boolean),
-    time: +form.time.value || 0,
-    servings: +form.servings.value || 1,
+    time: +form.time.value || undefined,
+    servings: +form.servings.value || undefined,
     ingredients: ings,
     steps: form.steps.value.split('\n').map(s => s.trim()).filter(Boolean),
     note: form.note.value.trim() || undefined,
@@ -836,8 +837,8 @@ function renderShopPickers() {
     div.innerHTML = `
       <input type="checkbox" data-id="${r.id}">
       <span>${esc(r.title)}</span>
-      <span class="src">${r.servings} P.Standard</span>
-      <input type="number" data-portions="${r.id}" value="${r.servings}" min="1" style="width:4.5rem;">
+      <span class="src">${r.servings ? r.servings + ' P. Standard' : 'ohne Portionen'}</span>
+      <input type="number" data-portions="${r.id}" value="${r.servings || ''}" min="1" style="width:4.5rem;">
       <span class="src">Portionen</span>`;
     box.appendChild(div);
   });
@@ -846,7 +847,7 @@ function renderShopPickers() {
 function buildShopList(entries) {
   const merged = new Map();
   entries.forEach(({ r, portions }) => {
-    const factor = portions / r.servings;
+    const factor = r.servings && portions ? portions / r.servings : 1;
     r.ingredients.forEach(i => {
       const key = i.name.toLowerCase();
       if (!merged.has(key)) merged.set(key, { name: i.name, unit: i.unit, amount: 0, src: [] });
@@ -870,7 +871,7 @@ document.getElementById('btn-shop-build').onclick = () => {
   document.querySelectorAll('#shop-pickers input[type="checkbox"]:checked').forEach(cb => {
     const r = recipes.find(x => x.id === cb.dataset.id);
     if (!r) return;
-    const portions = +document.querySelector(`[data-portions="${r.id}"]`).value || r.servings;
+    const portions = +document.querySelector(`[data-portions="${r.id}"]`).value || r.servings || 0;
     entries.push({ r, portions });
   });
   buildShopList(entries);
@@ -1019,7 +1020,7 @@ document.getElementById('btn-plan-shop').onclick = () => {
   const entries = Object.entries(plan)
     .map(([day, e]) => {
       const r = recipes.find(x => x.id === e.id);
-      return r ? { r, portions: e.servings || r.servings } : null;
+      return r ? { r, portions: e.servings || r.servings || 0 } : null;
     })
     .filter(Boolean);
   if (!entries.length) { alert('Der Wochenplan ist leer.'); return; }
@@ -1048,7 +1049,7 @@ document.getElementById('btn-suggest').onclick = () => {
     scored.forEach(({ r, days }) => {
       const div = document.createElement('div');
       div.className = 'sugg';
-      div.innerHTML = `<div><strong>${esc(r.title)}</strong><div class="why">⏱ ${r.time} min · ${cookLabel(r)}</div></div>
+      div.innerHTML = `<div><strong>${esc(r.title)}</strong><div class="why">${r.time ? `⏱ ${r.time} min · ` : ''}${cookLabel(r)}</div></div>
         <button>Ansehen</button>`;
       div.querySelector('button').onclick = () => { suggestDialog.close(); openDetail(r.id); };
       box.appendChild(div);
@@ -1360,8 +1361,8 @@ function heuristicDraft(text) {
   const parsed = parseOcrText(text);
   return {
     title: parsed.title,
-    servings: 2,
-    time: 30,
+    servings: undefined,
+    time: undefined,
     tags: [],
     ingredients: parsed.ingredients.split('\n').map(toIngredient).filter(Boolean),
     steps: parsed.steps.split('\n').map(s => s.trim()).filter(plausibleStep),
@@ -1395,7 +1396,7 @@ function isoDurationToMinutes(s) {
 
 function yieldToServings(s) {
   const m = String(s || '').match(/\d+/);
-  return m ? Math.min(50, +m[0]) : 2;
+  return m ? Math.min(50, +m[0]) : undefined;
 }
 
 function stepTexts(node) {
@@ -1479,8 +1480,8 @@ document.getElementById('btn-url-load').onclick = async () => {
       note = 'Direkter Abruf blockiert – über Textdienst geladen, bitte besonders prüfen:';
     }
     document.getElementById('url-title').value = draft.title;
-    document.getElementById('url-servings').value = draft.servings || 2;
-    document.getElementById('url-time').value = draft.time || 30;
+    document.getElementById('url-servings').value = draft.servings || '';
+    document.getElementById('url-time').value = draft.time || '';
     document.getElementById('url-tags').value = (draft.tags || []).join(', ');
     document.getElementById('url-ingredients').value = draft.ingredients.map(i =>
       `${i.amount} ${i.unit} ${i.name}`.replace(/\s+/g, ' ').trim()).join('\n');
@@ -1497,8 +1498,8 @@ document.getElementById('btn-url-use').onclick = () => {
     .map(toIngredient).filter(Boolean);
   const draft = {
     title: document.getElementById('url-title').value.trim() || 'Importiertes Rezept',
-    servings: +document.getElementById('url-servings').value || 2,
-    time: +document.getElementById('url-time').value || 30,
+    servings: +document.getElementById('url-servings').value || undefined,
+    time: +document.getElementById('url-time').value || undefined,
     tags: document.getElementById('url-tags').value.split(',').map(s => s.trim()).filter(Boolean),
     ingredients: ings,
     steps: document.getElementById('url-steps').value.split('\n').map(s => s.trim()).filter(Boolean),
