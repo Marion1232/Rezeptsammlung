@@ -656,6 +656,12 @@ const FOOD_WORDS = new Set([
   'fladenbrot', 'flatbread', 'naan', 'pita', 'tortilla', 'enchilada', 'taco', 'burrito', 'quesadilla',
   'schnitte', 'cheesecake', 'käsekuchen', 'apfelstrudel', 'kaiserschmarrn', 'schmarrn', 'palatschinken',
   'salzbrezel', 'laugenbrezel', 'bananenbrot', 'bananabread', 'karottenkuchen', 'carrotcake', 'kürbissuppe',
+  'fenchel', 'spinat', 'kohlrabi', 'mangold', 'porree', 'lauch', 'pastinake', 'sellerie', 'rotebete',
+  'brokkoli', 'romanesco', 'aubergine', 'zucchini', 'tomate', 'tomaten', 'gurke', 'karotte', 'möhre',
+  'zwiebel', 'knoblauch', 'paprika', 'kürbis', 'spargel', 'artischocke', 'paksoi', 'pak', 'choi',
+  'rucola', 'radicchio', 'chicoree', 'kopfsalat', 'feldsalat', 'mais', 'erbsen', 'bohnen', 'linsen',
+  'kichererbsen', 'tofu', 'lachs', 'lachsfilet', 'forelle', 'kabeljau', 'garnelen', 'shrimp', 'hähnchen',
+  'haehnchen', 'huhn', 'putenbrust', 'rindfleisch', 'hackfleisch', 'hackbraten', 'schweinefilet', 'speck',
 ]);
 
 const FOOD_SUFFIX = /(suppe|salat|kuchen|auflauf|pfanne|curry|brot|brötchen|nudeln|pasta|soup|salad|cake|bread|stew|pie|pancake|waffle|smoothie|bowl|toast|dip|sauce|ragu|ragout|eintopf|gratin|shake|kompott|quiche|tarte|klops|bällchen|fritter|muffin|cookie|riegel|balls|wedges|strudel|schnitte|roll|gericht)$/i;
@@ -668,6 +674,9 @@ const FOOD_STOPWORDS = new Set([
   'der', 'die', 'das', 'ein', 'eine', 'einen', 'einem', 'of', 'from', 'mit', 'ohne', 'aus', 'vom',
   'glutenfrei', 'laktosefrei', 'ohnezucker', 'zuckerfrei', 'fettarm', 'lowcarb', 'highprotein',
   'and', 'und', 'or', 'oder', 'in', 'im', 'am', 'zum', 'zur', 'für', 'auf', 'aus',
+  'airfryer', 'airfryers', 'heißluftfritteuse', 'heissluftfritteuse', 'thermomix', 'slowcooker',
+  'dampfgarer', 'backofen', 'oven', 'instant', 'vortex', 'cosori', 'ninja', 'philips', 'vester',
+  'ofen', 'pfanne', 'topf', 'mixer', 'blender', 'kitchenaid', 'ww', 'kalorienarm',
 ]);
 
 function isStopWord(w) {
@@ -691,7 +700,7 @@ function foodSearchTerms(title) {
   }
   const kept = words.filter(w => !isStopWord(w));
   const joined = kept.join(' ') || words.join(' ');
-  return [joined, kept[0] || words[0]].filter(Boolean);
+  return joined ? [joined] : [];
 }
 
 const COMMONS_JUNK = /\b(map|karte|logo|flag|flagge|statue|skulptur|sculpture|figurine|figur|coat|wappen|diagram|chart|drawing|zeichnung|sign|schild|monument|denkmal|building|gebäude|street|straße|painting|gemälde|portrait|engel|angel)\b/i;
@@ -1671,7 +1680,7 @@ const COMMONS_TTL_OK = 7 * 24 * 3600e3;
 const COMMONS_TTL_EMPTY = 24 * 3600e3;
 
 try {
-  const stored = JSON.parse(localStorage.getItem('commons-img-cache-v1') || '{}');
+  const stored = JSON.parse(localStorage.getItem('commons-img-cache-v2') || '{}');
   for (const [k, v] of Object.entries(stored)) {
     if (v && Array.isArray(v.urls)) commonsCache.set(k, v);
   }
@@ -1693,7 +1702,7 @@ function cacheSet(key, urls) {
   try {
     const obj = {};
     for (const [k, v] of commonsCache) obj[k] = v;
-    localStorage.setItem('commons-img-cache-v1', JSON.stringify(obj));
+    localStorage.setItem('commons-img-cache-v2', JSON.stringify(obj));
   } catch (e) { /* Speicher voll – egal */ }
 }
 
