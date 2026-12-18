@@ -6,7 +6,7 @@ Eine einzige HTML-Datei zum Verwalten eigener Rezepte – ohne Build, ohne Serve
 
 - **Rezepte anlegen, bearbeiten, löschen** – Zutaten, Schritte, Zeit, Portionen, optionales Foto
 - **Tags statt Kategorien** – freie Tags mit Komma trennen (Vorschläge vorhanden), Filter über Tag-Chips
-- **Rezeptbilder** – mehrere Fotos pro Rezept (bis 10), verkleinert gespeichert; Galerie in der Detailansicht (Klick = Vollbild), Vorschau in der Übersicht
+- **Rezeptbilder** – mehrere Fotos pro Rezept (bis 10), verkleinert gespeichert; Galerie in der Detailansicht (Klick = Vollbild), Vorschau in der Übersicht; ohne Foto erscheint ein Platzhalter-Bild, das beim Hinzufügen eines Fotos verschwindet
 - **Foto-Import ohne Bild-Übernahme** – der Text-Import per Screenshot hängt das Bild nicht als Rezeptfoto an; eigene Fotos fügst du im Formular hinzu
 - **Tags** – freie Tags, vorhandene Tags erscheinen im Formular als anklickbare Chips
 - **Mengen-Umrechnung** – Portionsangabe optional; ist sie gesetzt, rechnet die Detailansicht Mengen automatisch um
