@@ -1144,6 +1144,18 @@ function parseOcrText(text) {
   return { title, ingredients: ingredients.join('\n'), steps: steps.join('\n') };
 }
 
+function ocrConfidence(data) {
+  if (typeof data.confidence === 'number') return data.confidence;
+  const vals = [];
+  const walk = n => {
+    if (!n || typeof n !== 'object') return;
+    if (typeof n.confidence === 'number') vals.push(n.confidence);
+    (n.blocks || n.paragraphs || n.lines || n.words || []).forEach(walk);
+  };
+  walk(data);
+  return vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null;
+}
+
 const ocrDrop = document.getElementById('ocr-drop');
 const ocrFile = document.getElementById('ocr-file');
 const ocrImg = document.getElementById('ocr-img');
@@ -1196,7 +1208,16 @@ async function runOcr(file) {
     await ensureTesseract();
     ocrStatus.textContent = 'Erkenne Text … (kann einen Moment dauern)';
     const { data } = await window.Tesseract.recognize(ocrImageData, 'deu');
+    const conf = ocrConfidence(data);
+    if (conf !== null && conf < 55) {
+      ocrStatus.textContent = `⚠️ Texterkennung zu unsicher (Qualität ${Math.round(conf)} %) – Felder bleiben leer. Tipp: schärferes, hell beleuchtetes Foto ohne dunklen Hintergrund; stark gestylte Rezeptkarten kann die Erkennung oft nicht lesen. Text notfalls abschreiben.`;
+      return;
+    }
     const parsed = parseOcrText(data.text);
+    if (!parsed.title && !parsed.ingredients && !parsed.steps) {
+      ocrStatus.textContent = '⚠️ Es war kein sinnvoller Text erkennbar – Felder bleiben leer. Tipp: schärferes, hell beleuchtetes Foto; stark gestylte Rezeptkarten kann die Erkennung oft nicht lesen.';
+      return;
+    }
     document.getElementById('ocr-title').value = parsed.title;
     document.getElementById('ocr-ingredients').value = parsed.ingredients;
     document.getElementById('ocr-steps').value = parsed.steps;
