@@ -14,6 +14,7 @@ Eine einzige HTML-Datei zum Verwalten eigener Rezepte – ohne Build, ohne Serve
 - **🛒 Einkaufsliste** – Rezepte mit Portionen zusammenfassen, gleiche Zutaten werden addiert; abhakbar und druckbar
 - **Rezept per Foto/Screenshot hinzufügen** – Bild reinziehen oder Strg+V; Texterkennung (OCR, Deutsch) läuft direkt im Browser. Zeilen werden bereinigt und auf Plausibilität geprüft; ist die Erkennung insgesamt zu unsicher (z. B. dunkle, gestylte Rezeptkarten), bleiben die Felder leer statt Müll einzutragen
 - **Koch-Zähler & Vorschläge** – „🍳 Gekocht!"-Button zählt mit; „💡 Vorschläge" zeigt, was lange nicht mehr gekocht wurde
+- **🌍 Web-Ideen (täglich)** – täglich wechselnde Rezept-Ideen aus einem eingebauten Katalog, passend zu Tags und Zutaten der eigenen Rezepte; „Rezepte finden" öffnet die Suche auf Chefkoch (frei zugänglich), dazu ein Google-Link
 - **Suche & Sortierung** – Volltextsuche über Titel, Tags und Zutaten; Sortierung u. a. nach „häufig gekocht"
 - **🔗 Link-Import** – Rezept-URL einfügen; die Seite wird ausgewertet (strukturierte Rezeptdaten wie JSON-LD bevorzugt, sonst Text-Heuristik) und als ausfüllbares Formular angezeigt. Je nach Seite kann der Abruf blockiert sein – dann funktioniert immer Screenshot + Foto-Import
 - **📸 Text aus Bild ergänzen** – im Rezept-Formular: erkannte Zeilen an Zutaten oder Zubereitung anhängen oder in die Notiz einfügen; direkt in der Rezeptansicht per „📸 Ergänzen"-Button (wird sofort gespeichert)

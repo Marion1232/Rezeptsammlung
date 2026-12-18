@@ -241,6 +241,7 @@
   <h1 id="home" style="cursor:pointer" title="Zurück zur Startseite">🍲 Rezeptesammlung</h1>
   <div class="actions">
     <button id="btn-suggest">💡 Vorschläge</button>
+    <button id="btn-web-ideas">🌍 Web-Ideen</button>
     <button id="btn-plan">📅 Wochenplan</button>
     <button id="btn-shop">🛒 Einkaufsliste</button>
     <button id="btn-ocr">📸 Foto-Import</button>
@@ -415,6 +416,17 @@
       <button class="btn-accent" id="btn-url-use">In Formular übernehmen</button>
     </div>
     <div class="paste-hint" style="margin-top:.6rem">Funktioniert am besten bei Seiten mit strukturierten Rezeptdaten (die meisten großen Rezeptseiten). Der Abruf läuft über einen öffentlichen Proxy-Dienst – nicht jede Seite lässt sich laden.</div>
+  </div>
+</dialog>
+
+<dialog id="web-dialog">
+  <div class="dialog-body">
+    <div class="dialog-head">
+      <h2>🌍 Ideen für heute</h2>
+      <button class="close-x" onclick="webDialog.close()">✕</button>
+    </div>
+    <p style="color:var(--muted);font-size:.9rem;margin:.2rem 0 .8rem">Passend zu deinen Rezepten ausgewählt, täglich neu. „Rezepte finden" öffnet die Suche auf Chefkoch (frei zugänglich), daneben gibt es einen Google-Link.</p>
+    <div id="web-list"></div>
   </div>
 </dialog>
 
@@ -1321,6 +1333,126 @@ document.getElementById('btn-ocr-use').onclick = () => {
 function esc(s) {
   return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
+
+const WEB_IDEAS = [
+  { title: 'Zucchini-Suppe', q: 'zucchini suppe', tags: ['Suppe', 'vegetarisch'] },
+  { title: 'One-Pot-Pasta', q: 'one pot pasta', tags: ['Pasta', 'schnell'] },
+  { title: 'Ofengemüse mit Feta', q: 'ofengemüse feta', tags: ['Ofen', 'vegetarisch'] },
+  { title: 'Linsen-Dal', q: 'linsen dal', tags: ['vegan', 'Hauptgericht'] },
+  { title: 'Shakshuka', q: 'shakshuka', tags: ['Hauptgericht', 'schnell'] },
+  { title: 'Buddha Bowl', q: 'buddha bowl', tags: ['vegan', 'Salat'] },
+  { title: 'Kartoffelsuppe', q: 'kartoffelsuppe', tags: ['Suppe', 'Kartoffel'] },
+  { title: 'Gnocchi-Pfanne', q: 'gnocchi pfanne', tags: ['schnell', 'Hauptgericht'] },
+  { title: 'Chili sin Carne', q: 'chili sin carne', tags: ['vegan', 'Hauptgericht'] },
+  { title: 'Lachs aus dem Ofen', q: 'lachs ofen', tags: ['Ofen', 'Hauptgericht'] },
+  { title: 'Ratatouille', q: 'ratatouille', tags: ['vegan', 'Ofen'] },
+  { title: 'Erbsensuppe', q: 'erbsensuppe', tags: ['Suppe'] },
+  { title: 'Gemüse-Curry mit Kokosmilch', q: 'gemüse curry kokosmilch', tags: ['Curry', 'vegan'] },
+  { title: 'Hähnchen-Curry', q: 'hähnchen curry', tags: ['Curry', 'Hauptgericht'] },
+  { title: 'Käsespätzle', q: 'käsespätzle', tags: ['Hauptgericht', 'vegetarisch'] },
+  { title: 'Gefüllte Paprika', q: 'gefüllte paprika', tags: ['Ofen', 'Hauptgericht'] },
+  { title: 'Tomaten-Mozzarella-Salat', q: 'tomate mozzarella salat', tags: ['Salat', 'schnell'] },
+  { title: 'Bananenbrot', q: 'bananenbrot', tags: ['Bananen', 'Backen'] },
+  { title: 'Apfelkuchen vom Blech', q: 'apfelkuchen blech', tags: ['Apfel', 'Backen'] },
+  { title: 'Porridge mit Obst', q: 'porridge frühstück obst', tags: ['Frühstück', 'schnell'] },
+  { title: 'Pancakes', q: 'pancakes', tags: ['Frühstück'] },
+  { title: 'Overnight Oats', q: 'overnight oats', tags: ['Frühstück', 'schnell'] },
+  { title: 'Selbstgemachtes Pesto', q: 'pesto selbst gemacht', tags: ['Pasta', 'vegetarisch'] },
+  { title: 'Möhren-Orangen-Suppe', q: 'möhren orangen suppe', tags: ['Suppe', 'vegetarisch'] },
+  { title: 'Blini mit Quark', q: 'blini quark', tags: ['Frühstück'] },
+  { title: 'Hefeschnecken', q: 'hefeschnecken', tags: ['Backen'] },
+  { title: 'Grüne-Smoothie-Bowl', q: 'smoothie bowl grün', tags: ['Frühstück', 'vegan'] },
+  { title: 'Tarte flambée vegetarisch', q: 'flammkuchen vegetarisch', tags: ['Hauptgericht', 'vegetarisch'] },
+  { title: 'Blumenkohl-Reis-Pfanne', q: 'blumenkohl reis pfanne', tags: ['Blumenkohl', 'vegan'] },
+  { title: 'Muffins ohne Zucker', q: 'muffins ohne zucker', tags: ['Nachtisch', 'Baby', 'Backen'] },
+  { title: 'Kürbis-Curry', q: 'kürbis curry', tags: ['Curry', 'vegan'] },
+  { title: 'Frischer Linsensalat', q: 'linsensalat', tags: ['Salat', 'vegan'] },
+  { title: 'Ofenkartoffeln mit Kräuterquark', q: 'ofenkartoffeln kräuterquark', tags: ['Ofen', 'Kartoffel'] },
+  { title: 'Spargel-Cremesuppe', q: 'spargel cremesuppe', tags: ['Suppe'] },
+  { title: 'Hackbraten klassisch', q: 'hackbraten', tags: ['Hauptgericht', 'Ofen'] },
+  { title: 'Gemüseküchlein', q: 'gemüseküchlein', tags: ['Baby', 'vegetarisch'] },
+];
+
+function todaySeed() {
+  const d = new Date();
+  return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+}
+
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+
+function userFlavorWords() {
+  const set = new Set();
+  recipes.forEach(r => (r.tags || []).forEach(t => set.add(t.toLowerCase())));
+  recipes.forEach(r => r.ingredients.forEach(i =>
+    String(i.name).toLowerCase().split(/[^a-zäöüß]+/).forEach(w => { if (w.length >= 4) set.add(w); })));
+  return set;
+}
+
+function ideaMatches(idea, flavor) {
+  const words = [...idea.tags, ...idea.q.split(/\s+/), ...idea.title.split(/\s+/)]
+    .map(w => w.toLowerCase().replace(/[^\wäöüß]/g, '')).filter(w => w.length >= 4);
+  const hits = new Set();
+  words.forEach(w => {
+    for (const f of flavor) {
+      if (f === w || (f.length >= 4 && w.length >= 4 && (f.includes(w) || w.includes(f)))) { hits.add(w); break; }
+    }
+  });
+  return [...hits];
+}
+
+function chefkochSearchUrl(q) {
+  return 'https://www.chefkoch.de/rs/s0/' + encodeURIComponent(q).replace(/%20/g, '+') + '/Rezepte.html';
+}
+
+function googleSearchUrl(q) {
+  return 'https://www.google.com/search?q=' + encodeURIComponent(q + ' rezept');
+}
+
+function dailyIdeas() {
+  const flavor = userFlavorWords();
+  const scored = WEB_IDEAS
+    .map(idea => ({ idea, score: ideaMatches(idea, flavor).length }))
+    .sort((a, b) => b.score - a.score);
+  const pool = scored.slice(0, 12);
+  const rand = mulberry32(todaySeed());
+  const used = new Set();
+  const picks = [];
+  while (picks.length < Math.min(4, pool.length)) {
+    const idx = Math.floor(rand() * pool.length);
+    if (used.has(idx)) continue;
+    used.add(idx);
+    picks.push(pool[idx].idea);
+  }
+  return picks;
+}
+
+const webDialog = document.getElementById('web-dialog');
+document.getElementById('btn-web-ideas').onclick = () => {
+  const box = document.getElementById('web-list');
+  const picks = dailyIdeas();
+  box.innerHTML = '';
+  picks.forEach(idea => {
+    const matches = ideaMatches(idea, userFlavorWords());
+    const div = document.createElement('div');
+    div.className = 'sugg';
+    div.innerHTML = `<div><strong>${esc(idea.title)}</strong><div class="why">${matches.length ? 'passt zu: ' + esc(matches.join(', ')) : 'Idee für Abwechslung'}</div></div>
+      <div style="display:flex;gap:.4rem;flex-wrap:wrap">
+        <button type="button">🔗 Rezepte finden</button>
+        <a class="badge" href="${googleSearchUrl(idea.q)}" target="_blank" rel="noopener" style="align-self:center;text-decoration:none">Google</a>
+      </div>`;
+    div.querySelector('button').onclick = () => window.open(chefkochSearchUrl(idea.q), '_blank', 'noopener');
+    box.appendChild(div);
+  });
+  webDialog.showModal();
+};
+webDialog.addEventListener('click', e => { if (e.target === webDialog) webDialog.close(); });
 
 detailDialog.addEventListener('click', e => {
   if (e.target === detailDialog) detailDialog.close();
