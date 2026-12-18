@@ -193,7 +193,7 @@
   .shop-item input[type="checkbox"] { width: 1.1rem; height: 1.1rem; }
   .shop-item.checked span { text-decoration: line-through; color: var(--muted); }
   .shop-item .src { color: var(--muted); font-size: .8rem; margin-left: auto; }
-  .hidden { display: none; }
+  .hidden { display: none !important; }
   .ocr-img { max-width: 100%; max-height: 220px; border-radius: 8px; margin: .6rem 0; }
   .ocr-status { color: var(--muted); font-size: .9rem; margin: .5rem 0; }
   .drop-zone {
@@ -251,6 +251,7 @@
   }
   .menu-items button { background: none; border: none; text-align: left; padding: .55rem .8rem; border-radius: 8px; font-size: .95rem; }
   .menu-items button:hover { background: #f1ebe1; }
+  .menu-items.hidden { display: none; }
   .idea-media { position: relative; height: 120px; border-radius: 10px; margin-bottom: .5rem; overflow: hidden; background: #f1ebe1; }
   .idea-emoji { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 3rem; }
   .idea-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
@@ -645,7 +646,9 @@ async function renderDetailImgSuggest(r) {
   const box = document.getElementById('detail-img-suggest');
   if (!box) return;
   box.innerHTML = '<div class="img-suggest-status">🔍 Beispielbild wird gesucht …</div>';
-  const cands = await fetchCommonsCandidates(cleanSearchTitle(r.title), 'd:' + r.id);
+  const t = cleanSearchTitle(r.title);
+  const cands = await fetchCommonsCandidates(
+    [t, t.split(/\s+/).slice(0, 2).join(' '), t.split(/\s+/)[0]], 'd:' + r.id);
   if (!cands.length || !box.isConnected) {
     if (box.isConnected) box.innerHTML = '';
     return;
@@ -1450,42 +1453,42 @@ document.querySelectorAll('.menu-items button').forEach(b => b.addEventListener(
 document.addEventListener('click', e => { if (!e.target.closest('.menu')) closeMenus(); });
 
 const WEB_IDEAS = [
-  { title: 'Zucchini-Suppe', q: 'zucchini suppe', tags: ['Suppe', 'vegetarisch'] },
-  { title: 'One-Pot-Pasta', q: 'one pot pasta', tags: ['Pasta', 'schnell'] },
-  { title: 'Ofengemüse mit Feta', q: 'ofengemüse feta', tags: ['Ofen', 'vegetarisch'] },
-  { title: 'Linsen-Dal', q: 'linsen dal', tags: ['vegan', 'Hauptgericht'] },
-  { title: 'Shakshuka', q: 'shakshuka', tags: ['Hauptgericht', 'schnell'] },
-  { title: 'Buddha Bowl', q: 'buddha bowl', tags: ['vegan', 'Salat'] },
-  { title: 'Kartoffelsuppe', q: 'kartoffelsuppe', tags: ['Suppe', 'Kartoffel'] },
-  { title: 'Gnocchi-Pfanne', q: 'gnocchi pfanne', tags: ['schnell', 'Hauptgericht'] },
-  { title: 'Chili sin Carne', q: 'chili sin carne', tags: ['vegan', 'Hauptgericht'] },
-  { title: 'Lachs aus dem Ofen', q: 'lachs ofen', tags: ['Ofen', 'Hauptgericht'] },
-  { title: 'Ratatouille', q: 'ratatouille', tags: ['vegan', 'Ofen'] },
-  { title: 'Erbsensuppe', q: 'erbsensuppe', tags: ['Suppe'] },
-  { title: 'Gemüse-Curry mit Kokosmilch', q: 'gemüse curry kokosmilch', tags: ['Curry', 'vegan'] },
-  { title: 'Hähnchen-Curry', q: 'hähnchen curry', tags: ['Curry', 'Hauptgericht'] },
-  { title: 'Käsespätzle', q: 'käsespätzle', tags: ['Hauptgericht', 'vegetarisch'] },
-  { title: 'Gefüllte Paprika', q: 'gefüllte paprika', tags: ['Ofen', 'Hauptgericht'] },
-  { title: 'Tomaten-Mozzarella-Salat', q: 'tomate mozzarella salat', tags: ['Salat', 'schnell'] },
-  { title: 'Bananenbrot', q: 'bananenbrot', tags: ['Bananen', 'Backen'] },
-  { title: 'Apfelkuchen vom Blech', q: 'apfelkuchen blech', tags: ['Apfel', 'Backen'] },
-  { title: 'Porridge mit Obst', q: 'porridge frühstück obst', tags: ['Frühstück', 'schnell'] },
-  { title: 'Pancakes', q: 'pancakes', tags: ['Frühstück'] },
-  { title: 'Overnight Oats', q: 'overnight oats', tags: ['Frühstück', 'schnell'] },
-  { title: 'Selbstgemachtes Pesto', q: 'pesto selbst gemacht', tags: ['Pasta', 'vegetarisch'] },
-  { title: 'Möhren-Orangen-Suppe', q: 'möhren orangen suppe', tags: ['Suppe', 'vegetarisch'] },
-  { title: 'Blini mit Quark', q: 'blini quark', tags: ['Frühstück'] },
-  { title: 'Hefeschnecken', q: 'hefeschnecken', tags: ['Backen'] },
-  { title: 'Grüne-Smoothie-Bowl', q: 'smoothie bowl grün', tags: ['Frühstück', 'vegan'] },
-  { title: 'Tarte flambée vegetarisch', q: 'flammkuchen vegetarisch', tags: ['Hauptgericht', 'vegetarisch'] },
-  { title: 'Blumenkohl-Reis-Pfanne', q: 'blumenkohl reis pfanne', tags: ['Blumenkohl', 'vegan'] },
-  { title: 'Muffins ohne Zucker', q: 'muffins ohne zucker', tags: ['Nachtisch', 'Baby', 'Backen'] },
-  { title: 'Kürbis-Curry', q: 'kürbis curry', tags: ['Curry', 'vegan'] },
-  { title: 'Frischer Linsensalat', q: 'linsensalat', tags: ['Salat', 'vegan'] },
-  { title: 'Ofenkartoffeln mit Kräuterquark', q: 'ofenkartoffeln kräuterquark', tags: ['Ofen', 'Kartoffel'] },
-  { title: 'Spargel-Cremesuppe', q: 'spargel cremesuppe', tags: ['Suppe'] },
-  { title: 'Hackbraten klassisch', q: 'hackbraten', tags: ['Hauptgericht', 'Ofen'] },
-  { title: 'Gemüseküchlein', q: 'gemüseküchlein', tags: ['Baby', 'vegetarisch'] },
+  { title: 'Zucchini-Suppe', q: 'zucchini suppe', en: 'zucchini soup', tags: ['Suppe', 'vegetarisch'] },
+  { title: 'One-Pot-Pasta', q: 'one pot pasta', en: 'one pot pasta', tags: ['Pasta', 'schnell'] },
+  { title: 'Ofengemüse mit Feta', q: 'ofengemüse feta', en: 'roasted vegetables feta', tags: ['Ofen', 'vegetarisch'] },
+  { title: 'Linsen-Dal', q: 'linsen dal', en: 'lentil dal', tags: ['vegan', 'Hauptgericht'] },
+  { title: 'Shakshuka', q: 'shakshuka', en: 'shakshuka', tags: ['Hauptgericht', 'schnell'] },
+  { title: 'Buddha Bowl', q: 'buddha bowl', en: 'buddha bowl', tags: ['vegan', 'Salat'] },
+  { title: 'Kartoffelsuppe', q: 'kartoffelsuppe', en: 'potato soup', tags: ['Suppe', 'Kartoffel'] },
+  { title: 'Gnocchi-Pfanne', q: 'gnocchi pfanne', en: 'gnocchi', tags: ['schnell', 'Hauptgericht'] },
+  { title: 'Chili sin Carne', q: 'chili sin carne', en: 'chili sin carne', tags: ['vegan', 'Hauptgericht'] },
+  { title: 'Lachs aus dem Ofen', q: 'lachs ofen', en: 'salmon fillet oven', tags: ['Ofen', 'Hauptgericht'] },
+  { title: 'Ratatouille', q: 'ratatouille', en: 'ratatouille', tags: ['vegan', 'Ofen'] },
+  { title: 'Erbsensuppe', q: 'erbsensuppe', en: 'pea soup', tags: ['Suppe'] },
+  { title: 'Gemüse-Curry mit Kokosmilch', q: 'gemüse curry kokosmilch', en: 'vegetable curry', tags: ['Curry', 'vegan'] },
+  { title: 'Hähnchen-Curry', q: 'hähnchen curry', en: 'chicken curry', tags: ['Curry', 'Hauptgericht'] },
+  { title: 'Käsespätzle', q: 'käsespätzle', en: 'cheese spaetzle', tags: ['Hauptgericht', 'vegetarisch'] },
+  { title: 'Gefüllte Paprika', q: 'gefüllte paprika', en: 'stuffed peppers', tags: ['Ofen', 'Hauptgericht'] },
+  { title: 'Tomaten-Mozzarella-Salat', q: 'tomate mozzarella salat', en: 'caprese salad', tags: ['Salat', 'schnell'] },
+  { title: 'Bananenbrot', q: 'bananenbrot', en: 'banana bread', tags: ['Bananen', 'Backen'] },
+  { title: 'Apfelkuchen vom Blech', q: 'apfelkuchen blech', en: 'apple cake', tags: ['Apfel', 'Backen'] },
+  { title: 'Porridge mit Obst', q: 'porridge frühstück obst', en: 'porridge', tags: ['Frühstück', 'schnell'] },
+  { title: 'Pancakes', q: 'pancakes', en: 'pancakes', tags: ['Frühstück'] },
+  { title: 'Overnight Oats', q: 'overnight oats', en: 'overnight oats', tags: ['Frühstück', 'schnell'] },
+  { title: 'Selbstgemachtes Pesto', q: 'pesto selbst gemacht', en: 'pesto', tags: ['Pasta', 'vegetarisch'] },
+  { title: 'Möhren-Orangen-Suppe', q: 'möhren orangen suppe', en: 'carrot soup', tags: ['Suppe', 'vegetarisch'] },
+  { title: 'Blini mit Quark', q: 'blini quark', en: 'blini', tags: ['Frühstück'] },
+  { title: 'Hefeschnecken', q: 'hefeschnecken', en: 'yeast buns', tags: ['Backen'] },
+  { title: 'Grüne-Smoothie-Bowl', q: 'smoothie bowl grün', en: 'smoothie bowl', tags: ['Frühstück', 'vegan'] },
+  { title: 'Tarte flambée vegetarisch', q: 'flammkuchen vegetarisch', en: 'tarte flambee', tags: ['Hauptgericht', 'vegetarisch'] },
+  { title: 'Blumenkohl-Reis-Pfanne', q: 'blumenkohl reis pfanne', en: 'cauliflower rice', tags: ['Blumenkohl', 'vegan'] },
+  { title: 'Muffins ohne Zucker', q: 'muffins ohne zucker', en: 'muffins', tags: ['Nachtisch', 'Baby', 'Backen'] },
+  { title: 'Kürbis-Curry', q: 'kürbis curry', en: 'pumpkin curry', tags: ['Curry', 'vegan'] },
+  { title: 'Frischer Linsensalat', q: 'linsensalat', en: 'lentil salad', tags: ['Salat', 'vegan'] },
+  { title: 'Ofenkartoffeln mit Kräuterquark', q: 'ofenkartoffeln kräuterquark', en: 'baked potatoes', tags: ['Ofen', 'Kartoffel'] },
+  { title: 'Spargel-Cremesuppe', q: 'spargel cremesuppe', en: 'asparagus soup', tags: ['Suppe'] },
+  { title: 'Hackbraten klassisch', q: 'hackbraten', en: 'meatloaf', tags: ['Hauptgericht', 'Ofen'] },
+  { title: 'Gemüseküchlein', q: 'gemüseküchlein', en: 'vegetable fritters', tags: ['Baby', 'vegetarisch'] },
 ];
 
 function todaySeed() {
@@ -1545,38 +1548,38 @@ function ideaEmoji(idea) {
 
 const commonsCache = new Map();
 
-async function fetchCommonsCandidates(q, cacheKey) {
-  const key = (cacheKey || q).toLowerCase();
+async function commonsSearch(term) {
+  const api = 'https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6'
+    + '&gsrsearch=' + encodeURIComponent(term + ' filetype:bitmap')
+    + '&gsrlimit=6&prop=imageinfo&iiprop=url&iiurlwidth=480&format=json&origin=*';
+  const res = await fetch(api);
+  if (!res.ok) return [];
+  const data = await res.json();
+  const pages = Object.values(data?.query?.pages || {});
+  return pages
+    .map(p => p?.imageinfo?.[0]?.thumburl)
+    .filter(u => u && /\.(jpe?g|png)/i.test(u));
+}
+
+async function fetchCommonsCandidates(terms, cacheKey) {
+  const key = (cacheKey || terms[0]).toLowerCase();
   if (commonsCache.has(key)) return commonsCache.get(key);
   let urls = [];
-  const words = q.split(/\s+/).filter(Boolean);
-  const terms = [q, words.slice(0, 2).join(' '), words[0]].filter(Boolean);
-  for (const term of terms) {
+  for (const term of terms.filter(Boolean)) {
     try {
-      const api = 'https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6'
-        + '&gsrsearch=' + encodeURIComponent(term + ' filetype:bitmap')
-        + '&gsrlimit=6&prop=imageinfo&iiprop=url&iiurlwidth=480&format=json&origin=*';
-      const res = await fetch(api);
-      if (!res.ok) continue;
-      const data = await res.json();
-      const pages = Object.values(data?.query?.pages || {});
-      const cands = pages
-        .map(p => p?.imageinfo?.[0]?.thumburl)
-        .filter(u => u && /\.(jpe?g|png)/i.test(u));
-      if (cands.length) {
-        urls = cands;
-        break;
-      }
-    } catch (e) { /* nächster Fallback */ }
+      urls = await commonsSearch(term);
+      if (urls.length) break;
+    } catch (e) { /* weiter mit nächstem Begriff */ }
   }
-  commonsCache.set(key, urls);
+  if (urls.length) commonsCache.set(key, urls);
   return urls;
 }
 
-async function fetchCommonsImage(q) {
-  const cands = await fetchCommonsCandidates(q);
+async function fetchCommonsImage(idea) {
+  const terms = [idea.q, idea.en, idea.q.split(/\s+/)[0]];
+  const cands = await fetchCommonsCandidates(terms, 'i:' + idea.q.toLowerCase());
   if (!cands.length) return null;
-  const rand = mulberry32(todaySeed() + q.length * 131);
+  const rand = mulberry32(todaySeed() + idea.title.length * 131);
   return cands[Math.floor(rand() * cands.length)];
 }
 
@@ -1613,14 +1616,16 @@ document.getElementById('btn-web-ideas').onclick = () => {
     emoji.className = 'idea-emoji';
     emoji.textContent = ideaEmoji(idea);
     media.append(emoji);
-    fetchCommonsImage(idea.q).then(u => {
-      if (!u || !media.isConnected) return;
-      const img = document.createElement('img');
-      img.className = 'idea-img';
-      img.alt = '';
-      img.onload = () => media.appendChild(img);
-      img.src = u;
-    });
+    setTimeout(() => {
+      fetchCommonsImage(idea).then(u => {
+        if (!u || !media.isConnected) return;
+        const img = document.createElement('img');
+        img.className = 'idea-img';
+        img.alt = '';
+        img.onload = () => media.appendChild(img);
+        img.src = u;
+      });
+    }, picks.indexOf(idea) * 250);
     const text = document.createElement('div');
     text.innerHTML = `<strong>${esc(idea.title)}</strong><div class="why">${matches.length ? 'passt zu: ' + esc(matches.join(', ')) : 'Idee für Abwechslung'}</div>`;
     const actions = document.createElement('div');
