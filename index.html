@@ -252,7 +252,7 @@
   .menu-items button { background: none; border: none; text-align: left; padding: .55rem .8rem; border-radius: 8px; font-size: .95rem; }
   .menu-items button:hover { background: #f1ebe1; }
   .menu-items.hidden { display: none; }
-  .idea-media { position: relative; height: 120px; border-radius: 10px; margin-bottom: .5rem; overflow: hidden; background: #f1ebe1; }
+  .idea-media { position: relative; flex: 0 0 96px; width: 96px; height: 96px; border-radius: 10px; overflow: hidden; background: #f1ebe1; }
   .idea-emoji { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 3rem; }
   .idea-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
   .img-row { display: flex; gap: .5rem; flex-wrap: wrap; margin-bottom: 1rem; }
@@ -1604,14 +1604,48 @@ function ideaEmoji(idea) {
 }
 
 const commonsCache = new Map();
+const COMMONS_TTL_OK = 7 * 24 * 3600e3;
+const COMMONS_TTL_EMPTY = 24 * 3600e3;
+
+try {
+  const stored = JSON.parse(localStorage.getItem('commons-img-cache-v1') || '{}');
+  for (const [k, v] of Object.entries(stored)) {
+    if (v && Array.isArray(v.urls)) commonsCache.set(k, v);
+  }
+} catch (e) { /* Cache leer */ }
+
+function cacheGet(key) {
+  const v = commonsCache.get(key);
+  if (!v) return null;
+  const ttl = v.urls.length ? COMMONS_TTL_OK : COMMONS_TTL_EMPTY;
+  if (Date.now() - v.t > ttl) {
+    commonsCache.delete(key);
+    return null;
+  }
+  return v.urls;
+}
+
+function cacheSet(key, urls) {
+  commonsCache.set(key, { urls, t: Date.now() });
+  try {
+    const obj = {};
+    for (const [k, v] of commonsCache) obj[k] = v;
+    localStorage.setItem('commons-img-cache-v1', JSON.stringify(obj));
+  } catch (e) { /* Speicher voll – egal */ }
+}
+
+function sleepMs(ms) {
+  return new Promise(r => setTimeout(r, ms));
+}
 
 async function commonsSearch(term) {
   const api = 'https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6'
     + '&gsrsearch=' + encodeURIComponent(term + ' filetype:bitmap')
-    + '&gsrlimit=10&prop=imageinfo&iiprop=url&iiurlwidth=480&format=json&origin=*';
+    + '&gsrlimit=8&prop=imageinfo&iiprop=url&iiurlwidth=480&format=json&origin=*';
   const res = await fetch(api);
-  if (!res.ok) return [];
+  if (!res.ok) throw new Error('HTTP ' + res.status);
   const data = await res.json();
+  if (data.error) throw new Error(data.error.code || 'api-error');
   const pages = Object.values(data?.query?.pages || {});
   const keywords = term.toLowerCase().split(/\s+/).filter(w => w.length > 3);
   const hits = [];
@@ -1629,20 +1663,30 @@ async function commonsSearch(term) {
 
 async function fetchCommonsCandidates(terms, cacheKey) {
   const key = (cacheKey || terms[0]).toLowerCase();
-  if (commonsCache.has(key)) return commonsCache.get(key);
+  const cached = cacheGet(key);
+  if (cached) return cached;
   let urls = [];
+  let genuineEmpty = false;
   for (const term of terms.filter(Boolean)) {
-    try {
-      urls = await commonsSearch(term);
-      if (urls.length) break;
-    } catch (e) { /* weiter mit nächstem Begriff */ }
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        urls = await commonsSearch(term);
+        if (!urls.length) genuineEmpty = true;
+        break;
+      } catch (e) {
+        urls = [];
+        if (attempt === 0) await sleepMs(2000);
+      }
+    }
+    if (urls.length) break;
+    await sleepMs(400);
   }
-  if (urls.length) commonsCache.set(key, urls);
+  if (urls.length || genuineEmpty) cacheSet(key, urls);
   return urls;
 }
 
 async function fetchCommonsImage(idea) {
-  const terms = [idea.q, idea.en, idea.q.split(/\s+/)[0]];
+  const terms = [idea.en, idea.q, idea.q.split(/\s+/)[0]];
   const cands = await fetchCommonsCandidates(terms, 'i:' + idea.q.toLowerCase());
   if (!cands.length) return null;
   const rand = mulberry32(todaySeed() + idea.title.length * 131);
@@ -1691,7 +1735,7 @@ document.getElementById('btn-web-ideas').onclick = () => {
         img.onload = () => media.appendChild(img);
         img.src = u;
       });
-    }, picks.indexOf(idea) * 250);
+    }, picks.indexOf(idea) * 600);
     const text = document.createElement('div');
     text.innerHTML = `<strong>${esc(idea.title)}</strong><div class="why">${matches.length ? 'passt zu: ' + esc(matches.join(', ')) : 'Idee für Abwechslung'}</div>`;
     const actions = document.createElement('div');
