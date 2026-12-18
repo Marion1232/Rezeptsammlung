@@ -642,13 +642,71 @@ function cleanSearchTitle(t) {
   return String(t).replace(/\(.*?\)/g, ' ').replace(/[^\wäöüßÄÖÜ ]/g, ' ').replace(/\s+/g, ' ').trim();
 }
 
+const FOOD_WORDS = new Set([
+  'pancake', 'pfannkuchen', 'eierkuchen', 'crepe', 'crêpe', 'waffle', 'waffel', 'muffin', 'cookie', 'keks',
+  'kuchen', 'cake', 'torte', 'pie', 'tarte', 'quiche', 'brownie', 'dessert', 'nachtisch', 'pudding',
+  'suppe', 'soup', 'eintopf', 'stew', 'ragout', 'curry', 'salat', 'salad', 'bowl',
+  'pasta', 'nudeln', 'spaghetti', 'lasagne', 'lasagna', 'risotto', 'paella', 'pizza', 'focaccia',
+  'brot', 'bread', 'brötchen', 'baguette', 'toast', 'sandwich', 'wrap', 'bagel', 'pretzel', 'brezel',
+  'auflauf', 'gratin', 'casserole', 'pfannkuchen', 'frittata', 'omelett', 'omelette', 'rührei', 'scramble',
+  'burger', 'frikadelle', 'bulette', 'klops', 'meatball', 'schnitzel', 'steak', 'braten', 'roast',
+  'dumpling', 'knödel', 'klöße', 'manti', 'börek', 'falafel', 'hummus', 'dip', 'sauce', 'soße', 'pesto',
+  'smoothie', 'shake', 'porridge', 'oatmeal', 'müsli', 'granola', 'joghurt', 'yogurt', 'quark',
+  'soup', 'chili', 'gulasch', 'goulash', 'bouillabaisse', 'ratschoulli', 'ratatouille', 'salsa', 'guacamole',
+  'sushi', 'ramen', 'pho', 'friedrice', 'gebratenernudeln', 'padthai', 'nuggets', 'fries', 'pommes',
+  'wedges', 'chips', 'cracker', 'chips', 'granola', 'riegel', 'balls', 'bällchen', 'energyballs',
+  'kompott', 'grütze', 'crumble', 'cobbler', 'strudel', 'berliner', 'donut', 'doughnut', 'biscuit',
+  'fladenbrot', 'flatbread', 'naan', 'pita', 'tortilla', 'enchilada', 'taco', 'burrito', 'quesadilla',
+  'schnitte', 'cheesecake', 'käsekuchen', 'apfelstrudel', 'kaiserschmarrn', 'schmarrn', 'palatschinken',
+  'salzbrezel', 'laugenbrezel', 'bananenbrot', 'bananabread', 'karottenkuchen', 'carrotcake', 'kürbissuppe',
+]);
+
+const FOOD_SUFFIX = /(suppe|salat|kuchen|auflauf|pfanne|curry|brot|brötchen|nudeln|pasta|soup|salad|cake|bread|stew|pie|pancake|waffle|smoothie|bowl|toast|dip|sauce|ragu|ragout|eintopf|gratin|shake|kompott|quiche|tarte|klops|bällchen|fritter|muffin|cookie|riegel|balls|wedges|strudel|schnitte|roll|gericht)$/i;
+
+const FOOD_STOPWORDS = new Set([
+  'the', 'a', 'an', 'my', 'mein', 'meine', 'best', 'beste', 'besten', 'easy', 'einfach', 'schnelle',
+  'schnell', 'quick', 'life', 'changing', 'lifechanging', 'vegan', 'vegetarisch', 'vegetarian',
+  'gesunde', 'gesund', 'healthy', 'homemade', 'original', 'klassische', 'klassiker', 'classic',
+  'recipe', 'rezept', 'style', 'art', 'worlds', 'weltbeste', 'super', 'so', 'wirklich', 'very',
+  'der', 'die', 'das', 'ein', 'eine', 'einen', 'einem', 'of', 'from', 'mit', 'ohne', 'aus', 'vom',
+  'glutenfrei', 'laktosefrei', 'ohnezucker', 'zuckerfrei', 'fettarm', 'lowcarb', 'highprotein',
+  'and', 'und', 'or', 'oder', 'in', 'im', 'am', 'zum', 'zur', 'für', 'auf', 'aus',
+]);
+
+function isStopWord(w) {
+  return FOOD_STOPWORDS.has(w) || FOOD_STOPWORDS.has(w.replace(/(es|e|en|er|n)$/, ''));
+}
+
+function isFoodWord(w) {
+  if (FOOD_WORDS.has(w) || FOOD_SUFFIX.test(w)) return true;
+  const cands = [w.replace(/es$/, ''), w.replace(/s$/, ''), w.replace(/en$/, ''), w.replace(/n$/, ''), w.replace(/e$/, '')];
+  return cands.some(c => c.length > 3 && FOOD_WORDS.has(c));
+}
+
+function foodSearchTerms(title) {
+  const words = cleanSearchTitle(title).toLowerCase().split(/\s+/).filter(Boolean);
+  const hitIdx = words.findIndex(w => !isStopWord(w) && isFoodWord(w));
+  if (hitIdx >= 0) {
+    const food = words[hitIdx];
+    const prev = words[hitIdx - 1];
+    const pair = (hitIdx > 0 && prev && !isStopWord(prev) && prev.length > 2 ? prev + ' ' : '') + food;
+    return [pair, food];
+  }
+  const kept = words.filter(w => !isStopWord(w));
+  const joined = kept.join(' ') || words.join(' ');
+  return [joined, kept[0] || words[0]].filter(Boolean);
+}
+
+const COMMONS_JUNK = /\b(map|karte|logo|flag|flagge|statue|skulptur|sculpture|figurine|figur|coat|wappen|diagram|chart|drawing|zeichnung|sign|schild|monument|denkmal|building|gebäude|street|straße|painting|gemälde|portrait|engel|angel)\b/i;
+
 async function renderDetailImgSuggest(r) {
   const box = document.getElementById('detail-img-suggest');
   if (!box) return;
   box.innerHTML = '<div class="img-suggest-status">🔍 Beispielbild wird gesucht …</div>';
+  const terms = foodSearchTerms(r.title);
   const t = cleanSearchTitle(r.title);
   const cands = await fetchCommonsCandidates(
-    [t, t.split(/\s+/).slice(0, 2).join(' '), t.split(/\s+/)[0]], 'd:' + r.id);
+    [...terms, t].filter(Boolean), 'd:' + r.id);
   if (!cands.length || !box.isConnected) {
     if (box.isConnected) box.innerHTML = '';
     return;
@@ -1551,14 +1609,23 @@ const commonsCache = new Map();
 async function commonsSearch(term) {
   const api = 'https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6'
     + '&gsrsearch=' + encodeURIComponent(term + ' filetype:bitmap')
-    + '&gsrlimit=6&prop=imageinfo&iiprop=url&iiurlwidth=480&format=json&origin=*';
+    + '&gsrlimit=10&prop=imageinfo&iiprop=url&iiurlwidth=480&format=json&origin=*';
   const res = await fetch(api);
   if (!res.ok) return [];
   const data = await res.json();
   const pages = Object.values(data?.query?.pages || {});
-  return pages
-    .map(p => p?.imageinfo?.[0]?.thumburl)
-    .filter(u => u && /\.(jpe?g|png)/i.test(u));
+  const keywords = term.toLowerCase().split(/\s+/).filter(w => w.length > 3);
+  const hits = [];
+  const rest = [];
+  for (const p of pages) {
+    const info = p?.imageinfo?.[0];
+    const u = info?.thumburl;
+    if (!u || !/\.(jpe?g|png)/i.test(u)) continue;
+    const name = (p.title || '').replace(/^File:/, '');
+    if (COMMONS_JUNK.test(name)) continue;
+    (keywords.some(k => name.toLowerCase().includes(k)) ? hits : rest).push(u);
+  }
+  return hits.concat(rest).slice(0, 6);
 }
 
 async function fetchCommonsCandidates(terms, cacheKey) {
