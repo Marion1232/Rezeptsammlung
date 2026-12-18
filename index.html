@@ -701,17 +701,33 @@ const COMMONS_JUNK = /\b(map|karte|logo|flag|flagge|statue|skulptur|sculpture|fi
 
 const imgSuggestDismissed = new Set(JSON.parse(localStorage.getItem('img-suggest-dismissed') || '[]'));
 
-function dismissImgSuggest(id) {
-  imgSuggestDismissed.add(id);
+function persistImgSuggest() {
   try { localStorage.setItem('img-suggest-dismissed', JSON.stringify([...imgSuggestDismissed])); } catch (e) { /* egal */ }
-  const box = document.getElementById('detail-img-suggest');
-  if (box) box.innerHTML = '';
+}
+
+function dismissImgSuggest(r) {
+  imgSuggestDismissed.add(r.id);
+  persistImgSuggest();
+  renderImgSuggestOff(document.getElementById('detail-img-suggest'), r);
+}
+
+function renderImgSuggestOff(box, r) {
+  if (!box) return;
+  box.innerHTML = '<div class="img-suggest-status">🚫 Kein Beispielbild gewünscht <button id="btn-reshow-sugg" style="margin-left:.5rem">💡 Doch Vorschlag zeigen</button></div>';
+  box.querySelector('#btn-reshow-sugg').onclick = () => {
+    imgSuggestDismissed.delete(r.id);
+    persistImgSuggest();
+    renderDetailImgSuggest(r);
+  };
 }
 
 async function renderDetailImgSuggest(r) {
   const box = document.getElementById('detail-img-suggest');
   if (!box) return;
-  if (imgSuggestDismissed.has(r.id)) return;
+  if (imgSuggestDismissed.has(r.id)) {
+    renderImgSuggestOff(box, r);
+    return;
+  }
   box.innerHTML = '<div class="img-suggest-status">🔍 Beispielbild wird gesucht …</div>';
   const terms = foodSearchTerms(r.title);
   const t = cleanSearchTitle(r.title);
@@ -732,7 +748,7 @@ async function renderDetailImgSuggest(r) {
         <button id="btn-dismiss-sugg">🚫 Kein Bild</button>
       </div>
     </div>`;
-  box.querySelector('#btn-dismiss-sugg').onclick = () => dismissImgSuggest(r.id);
+  box.querySelector('#btn-dismiss-sugg').onclick = () => dismissImgSuggest(r);
   box.querySelector('#btn-next-sugg').onclick = () => {
     detailImgAttempt++;
     renderDetailImgSuggest(r);
