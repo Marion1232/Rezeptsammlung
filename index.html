@@ -100,6 +100,29 @@
   }
   .card:hover { box-shadow: 0 4px 14px rgba(45,42,38,.1); transform: translateY(-2px); }
   .card img.thumb { width: 100%; height: 140px; object-fit: cover; border-radius: 8px; margin-bottom: .6rem; }
+  .thumb-ph {
+    width: 100%; height: 140px; border-radius: 8px; margin-bottom: .6rem;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 2.6rem; background: repeating-linear-gradient(45deg, #f1ebe1, #f1ebe1 12px, #ece4d6 12px, #ece4d6 24px);
+  }
+  .detail-ph {
+    width: 100%; height: 180px; border-radius: var(--radius); margin-bottom: 1rem;
+    display: flex; flex-direction: column; gap: .3rem; align-items: center; justify-content: center;
+    font-size: 2.6rem; color: var(--muted); background: repeating-linear-gradient(45deg, #f1ebe1, #f1ebe1 12px, #ece4d6 12px, #ece4d6 24px);
+  }
+  .detail-ph span { font-size: .9rem; }
+  .img-ph {
+    width: 120px; height: 90px; border-radius: 8px;
+    display: flex; flex-direction: column; gap: .2rem; align-items: center; justify-content: center;
+    font-size: 1.6rem; color: var(--muted); background: repeating-linear-gradient(45deg, #f1ebe1, #f1ebe1 12px, #ece4d6 12px, #ece4d6 24px);
+    border: 1px dashed #d8cdbb;
+  }
+  .img-ph span { font-size: .75rem; }
+  .img-suggest { margin: -0.4rem 0 1rem; padding: .7rem .8rem; background: #f8f4ec; border: 1px dashed #d8cdbb; border-radius: 10px; }
+  .img-suggest-status { color: var(--muted); font-size: .9rem; }
+  .img-suggest-head { font-size: .85rem; color: var(--muted); margin-bottom: .45rem; }
+  .img-suggest-body { display: flex; gap: .7rem; align-items: center; flex-wrap: wrap; }
+  .img-suggest-body img { width: 140px; height: 100px; object-fit: cover; border-radius: 8px; }
   .card h3 { margin-bottom: .35rem; font-size: 1.05rem; }
   .card .meta { color: var(--muted); font-size: .85rem; display: flex; gap: .75rem; flex-wrap: wrap; }
   .empty { color: var(--muted); text-align: center; padding: 3rem 0; }
@@ -219,6 +242,18 @@
     color: var(--ink);
   }
   #bring-items button { display: block; width: 100%; text-align: left; margin-bottom: .35rem; }
+  .menu { position: relative; }
+  .menu-items {
+    position: absolute; top: calc(100% + 6px); right: 0;
+    background: #fff; border: 1px solid #eee; border-radius: 12px;
+    box-shadow: 0 8px 24px rgba(0,0,0,.15); display: flex; flex-direction: column;
+    min-width: 190px; padding: .35rem; z-index: 60;
+  }
+  .menu-items button { background: none; border: none; text-align: left; padding: .55rem .8rem; border-radius: 8px; font-size: .95rem; }
+  .menu-items button:hover { background: #f1ebe1; }
+  .idea-media { position: relative; height: 120px; border-radius: 10px; margin-bottom: .5rem; overflow: hidden; background: #f1ebe1; }
+  .idea-emoji { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 3rem; }
+  .idea-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
   .img-row { display: flex; gap: .5rem; flex-wrap: wrap; margin-bottom: 1rem; }
   .img-row img { width: calc(33.3% - .35rem); height: 90px; object-fit: cover; border-radius: 8px; cursor: zoom-in; }
   .detail > img { cursor: zoom-in; }
@@ -244,11 +279,21 @@
     <button id="btn-web-ideas">🌍 Web-Ideen</button>
     <button id="btn-plan">📅 Wochenplan</button>
     <button id="btn-shop">🛒 Einkaufsliste</button>
-    <button id="btn-ocr">📸 Foto-Import</button>
-    <button id="btn-url">🔗 Link-Import</button>
-    <button id="btn-export">Export</button>
-    <button id="btn-import">Import</button>
-    <button id="btn-new" class="btn-primary">+ Neues Rezept</button>
+    <div class="menu">
+      <button class="menu-btn">➕ Neues Rezept ▾</button>
+      <div class="menu-items hidden">
+        <button id="btn-new">📝 Manuell anlegen</button>
+        <button id="btn-ocr">📸 Foto-Import</button>
+        <button id="btn-url">🔗 Link-Import</button>
+      </div>
+    </div>
+    <div class="menu">
+      <button class="menu-btn">📦 Daten ▾</button>
+      <div class="menu-items hidden">
+        <button id="btn-export">⬇️ Export</button>
+        <button id="btn-import">⬆️ Import</button>
+      </div>
+    </div>
   </div>
   <input type="file" id="import-file" accept=".json" class="hidden">
 </header>
@@ -465,6 +510,7 @@ let activeTag = '';
 let shopList = [];
 let pendingImages = [];
 let detailServings = 0;
+let detailImgAttempt = 0;
 
 function load() {
   const saved = localStorage.getItem(STORAGE_KEY);
@@ -529,7 +575,7 @@ function render() {
     const card = document.createElement('div');
     card.className = 'card';
     const thumb = (r.images && r.images[0]) || r.image;
-    card.innerHTML = `${thumb ? `<img class="thumb" src="${thumb}" alt="">` : ''}
+    card.innerHTML = `${thumb ? `<img class="thumb" src="${thumb}" alt="">` : '<div class="thumb-ph">🍽️</div>'}
       <h3>${esc(r.title)}</h3>
       <div class="meta">${r.time ? `<span>⏱ ${r.time} min</span>` : ''}${r.servings ? `<span>🍽 ${r.servings} P.</span>` : ''}<span>🔁 ${cookLabel(r)}</span></div>
       ${(r.tags || []).length ? `<div style="margin-top:.5rem">${r.tags.map(t => `<span class="tagchip">${esc(t)}</span>`).join(' ')}</div>` : ''}`;
@@ -567,6 +613,7 @@ function openDetail(id) {
       </div>
     </div>
     ${renderDetailImages(r)}
+    ${((r.images && r.images.length) || r.image) ? '' : '<div id="detail-img-suggest" class="img-suggest"></div>'}
     ${r.sourceUrl ? `<p style="margin:0 0 1rem"><a href="${esc(r.sourceUrl)}" target="_blank" rel="noopener" style="color:var(--accent-dark)">🔗 Originalrezept öffnen</a></p>` : ''}
     <div class="meta">${r.createdAt ? `<span>📅 ${formatDate(r.createdAt)}</span>` : ''}${r.time ? `<span>⏱ ${r.time} min</span>` : ''}${r.servings ? `<span>🍽 ${r.servings} Portionen (Original)</span>` : ''}${(r.tags || []).map(t => `<span class="tagchip">${esc(t)}</span>`).join(' ')}<span>🔁 ${cookLabel(r)}</span></div>
     <h4>Zutaten</h4>
@@ -585,7 +632,60 @@ function openDetail(id) {
     renderDetailIngredients(r);
   };
   renderDetailIngredients(r);
+  detailImgAttempt = 0;
+  renderDetailImgSuggest(r);
   detailDialog.showModal();
+}
+
+function cleanSearchTitle(t) {
+  return String(t).replace(/\(.*?\)/g, ' ').replace(/[^\wäöüßÄÖÜ ]/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+async function renderDetailImgSuggest(r) {
+  const box = document.getElementById('detail-img-suggest');
+  if (!box) return;
+  box.innerHTML = '<div class="img-suggest-status">🔍 Beispielbild wird gesucht …</div>';
+  const cands = await fetchCommonsCandidates(cleanSearchTitle(r.title), 'd:' + r.id);
+  if (!cands.length || !box.isConnected) {
+    if (box.isConnected) box.innerHTML = '';
+    return;
+  }
+  const url = cands[detailImgAttempt % cands.length];
+  box.innerHTML = `
+    <div class="img-suggest-head">💡 Beispielbild von Wikimedia Commons:</div>
+    <div class="img-suggest-body">
+      <img src="${url}" alt="">
+      <div style="display:flex;gap:.4rem;flex-wrap:wrap">
+        <button class="btn-accent" id="btn-use-sugg">📸 Übernehmen</button>
+        <button id="btn-next-sugg">🔄 Anderes Bild</button>
+      </div>
+    </div>`;
+  box.querySelector('#btn-next-sugg').onclick = () => {
+    detailImgAttempt++;
+    renderDetailImgSuggest(r);
+  };
+  box.querySelector('#btn-use-sugg').onclick = async () => {
+    try {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const blob = await res.blob();
+      const dataUrl = await new Promise((resolve, reject) => {
+        const fr = new FileReader();
+        fr.onload = () => resolve(fr.result);
+        fr.onerror = reject;
+        fr.readAsDataURL(blob);
+      });
+      r.images = r.images || [];
+      r.images.push(dataUrl);
+      r.image = r.images[0];
+      save();
+      render();
+      openDetail(r.id);
+    } catch (err) {
+      const head = box.querySelector('.img-suggest-head');
+      if (head) head.textContent = '⚠️ Übernehmen fehlgeschlagen (' + err.message + ')';
+    }
+  };
 }
 
 function hasOwnNumber(s) {
@@ -602,7 +702,7 @@ function renderSteps(steps) {
 
 function renderDetailImages(r) {
   const imgs = (r.images && r.images.length ? r.images : (r.image ? [r.image] : []));
-  if (!imgs.length) return '';
+  if (!imgs.length) return '<div class="detail-ph">🍽️<span>Noch kein Foto</span></div>';
   const main = `<img src="${imgs[0]}" alt="" onclick="showImage(this.src)">`;
   const rest = imgs.length > 1
     ? `<div class="img-row">${imgs.slice(1).map(src => `<img src="${src}" alt="" onclick="showImage(this.src)">`).join('')}</div>`
@@ -672,7 +772,7 @@ function renderImgPreview() {
   box.innerHTML = pendingImages.length
     ? `<div class="img-preview-row">${pendingImages.map((src, i) =>
         `<div><img src="${src}" alt=""><button type="button" data-rm-img="${i}">×</button></div>`).join('')}</div>`
-    : '';
+    : '<div class="img-ph">🍽️<span>Noch kein Foto</span></div>';
   box.querySelectorAll('[data-rm-img]').forEach(btn => {
     btn.onclick = () => {
       pendingImages.splice(+btn.dataset.rmImg, 1);
@@ -1334,6 +1434,21 @@ function esc(s) {
   return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
 
+function closeMenus() {
+  document.querySelectorAll('.menu-items').forEach(m => m.classList.add('hidden'));
+}
+document.querySelectorAll('.menu-btn').forEach(btn => {
+  btn.onclick = e => {
+    e.stopPropagation();
+    const items = btn.nextElementSibling;
+    const wasOpen = !items.classList.contains('hidden');
+    closeMenus();
+    if (!wasOpen) items.classList.remove('hidden');
+  };
+});
+document.querySelectorAll('.menu-items button').forEach(b => b.addEventListener('click', closeMenus));
+document.addEventListener('click', e => { if (!e.target.closest('.menu')) closeMenus(); });
+
 const WEB_IDEAS = [
   { title: 'Zucchini-Suppe', q: 'zucchini suppe', tags: ['Suppe', 'vegetarisch'] },
   { title: 'One-Pot-Pasta', q: 'one pot pasta', tags: ['Pasta', 'schnell'] },
@@ -1415,6 +1530,56 @@ function googleSearchUrl(q) {
   return 'https://www.google.com/search?q=' + encodeURIComponent(q + ' rezept');
 }
 
+function ideaEmoji(idea) {
+  const map = {
+    suppe: '🍲', pasta: '🍝', ofen: '🥘', vegan: '🥗', salat: '🥗', frühstück: '🥣',
+    backen: '🧁', baby: '🧸', curry: '🍛', nachtisch: '🍰', hauptgericht: '🍽️',
+    kartoffel: '🥔', bananen: '🍌', apfel: '🍎', blumenkohl: '🥦', vegetarisch: '🥕',
+  };
+  for (const t of idea.tags) {
+    const e = map[t.toLowerCase()];
+    if (e) return e;
+  }
+  return '🍽️';
+}
+
+const commonsCache = new Map();
+
+async function fetchCommonsCandidates(q, cacheKey) {
+  const key = (cacheKey || q).toLowerCase();
+  if (commonsCache.has(key)) return commonsCache.get(key);
+  let urls = [];
+  const words = q.split(/\s+/).filter(Boolean);
+  const terms = [q, words.slice(0, 2).join(' '), words[0]].filter(Boolean);
+  for (const term of terms) {
+    try {
+      const api = 'https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6'
+        + '&gsrsearch=' + encodeURIComponent(term + ' filetype:bitmap')
+        + '&gsrlimit=6&prop=imageinfo&iiprop=url&iiurlwidth=480&format=json&origin=*';
+      const res = await fetch(api);
+      if (!res.ok) continue;
+      const data = await res.json();
+      const pages = Object.values(data?.query?.pages || {});
+      const cands = pages
+        .map(p => p?.imageinfo?.[0]?.thumburl)
+        .filter(u => u && /\.(jpe?g|png)/i.test(u));
+      if (cands.length) {
+        urls = cands;
+        break;
+      }
+    } catch (e) { /* nächster Fallback */ }
+  }
+  commonsCache.set(key, urls);
+  return urls;
+}
+
+async function fetchCommonsImage(q) {
+  const cands = await fetchCommonsCandidates(q);
+  if (!cands.length) return null;
+  const rand = mulberry32(todaySeed() + q.length * 131);
+  return cands[Math.floor(rand() * cands.length)];
+}
+
 function dailyIdeas() {
   const flavor = userFlavorWords();
   const scored = WEB_IDEAS
@@ -1442,12 +1607,36 @@ document.getElementById('btn-web-ideas').onclick = () => {
     const matches = ideaMatches(idea, userFlavorWords());
     const div = document.createElement('div');
     div.className = 'sugg';
-    div.innerHTML = `<div><strong>${esc(idea.title)}</strong><div class="why">${matches.length ? 'passt zu: ' + esc(matches.join(', ')) : 'Idee für Abwechslung'}</div></div>
-      <div style="display:flex;gap:.4rem;flex-wrap:wrap">
-        <button type="button">🔗 Rezepte finden</button>
-        <a class="badge" href="${googleSearchUrl(idea.q)}" target="_blank" rel="noopener" style="align-self:center;text-decoration:none">Google</a>
-      </div>`;
-    div.querySelector('button').onclick = () => window.open(chefkochSearchUrl(idea.q), '_blank', 'noopener');
+    const media = document.createElement('div');
+    media.className = 'idea-media';
+    const emoji = document.createElement('div');
+    emoji.className = 'idea-emoji';
+    emoji.textContent = ideaEmoji(idea);
+    media.append(emoji);
+    fetchCommonsImage(idea.q).then(u => {
+      if (!u || !media.isConnected) return;
+      const img = document.createElement('img');
+      img.className = 'idea-img';
+      img.alt = '';
+      img.onload = () => media.appendChild(img);
+      img.src = u;
+    });
+    const text = document.createElement('div');
+    text.innerHTML = `<strong>${esc(idea.title)}</strong><div class="why">${matches.length ? 'passt zu: ' + esc(matches.join(', ')) : 'Idee für Abwechslung'}</div>`;
+    const actions = document.createElement('div');
+    actions.style.cssText = 'display:flex;gap:.4rem;flex-wrap:wrap';
+    const find = document.createElement('button');
+    find.textContent = '🔗 Rezepte finden';
+    find.onclick = () => window.open(chefkochSearchUrl(idea.q), '_blank', 'noopener');
+    const google = document.createElement('a');
+    google.className = 'badge';
+    google.href = googleSearchUrl(idea.q);
+    google.target = '_blank';
+    google.rel = 'noopener';
+    google.style.cssText = 'align-self:center;text-decoration:none';
+    google.textContent = 'Google';
+    actions.append(find, google);
+    div.append(media, text, actions);
     box.appendChild(div);
   });
   webDialog.showModal();
