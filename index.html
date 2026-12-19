@@ -508,7 +508,7 @@ const ocrDialog = document.getElementById('ocr-dialog');
 const suggestDialog = document.getElementById('suggest-dialog');
 
 let recipes = [];
-let activeTag = '';
+let activeTags = new Set();
 let shopList = [];
 let pendingImages = [];
 let detailServings = 0;
@@ -561,7 +561,7 @@ function render() {
     allTags().map(t => `<option value="${esc(t)}">`).join('');
   const q = search.value.trim().toLowerCase();
   let list = recipes.filter(r => {
-    const inTag = !activeTag || (r.tags || []).includes(activeTag);
+    const inTag = !activeTags.size || [...activeTags].every(t => (r.tags || []).includes(t));
     const hay = (r.title + ' ' + (r.tags || []).join(' ') + ' ' + r.ingredients.map(i => i.name).join(' ')).toLowerCase();
     return inTag && (!q || hay.includes(q));
   });
@@ -590,9 +590,14 @@ function renderTagBar() {
   tagBar.innerHTML = '';
   const mk = (label, value) => {
     const b = document.createElement('button');
-    b.className = 'badge' + (activeTag === value ? ' active' : '');
+    b.className = 'badge' + (value === '' ? (!activeTags.size ? ' active' : '') : (activeTags.has(value) ? ' active' : ''));
     b.textContent = label;
-    b.onclick = () => { activeTag = value; render(); };
+    b.onclick = () => {
+      if (value === '') activeTags.clear();
+      else if (activeTags.has(value)) activeTags.delete(value);
+      else activeTags.add(value);
+      render();
+    };
     tagBar.appendChild(b);
   };
   mk('Alle', '');
@@ -1654,6 +1659,14 @@ function ideaMatches(idea, flavor) {
   return [...hits];
 }
 
+function ideaRatings() {
+  try { return JSON.parse(localStorage.getItem('web-ideas-rating-v1') || '{}'); } catch (e) { return {}; }
+}
+
+function saveIdeaRatings(r) {
+  try { localStorage.setItem('web-ideas-rating-v1', JSON.stringify(r)); } catch (e) { /* egal */ }
+}
+
 function chefkochSearchUrl(q) {
   return 'https://www.chefkoch.de/rs/s0/' + encodeURIComponent(q).replace(/%20/g, '+') + '/Rezepte.html';
 }
@@ -1780,20 +1793,23 @@ function recordIdeaPicks(picks) {
 
 function dailyIdeas() {
   const flavor = userFlavorWords();
+  const ratings = ideaRatings();
   const scored = WEB_IDEAS
-    .map(idea => ({ idea, score: ideaMatches(idea, flavor).length }))
+    .filter(idea => ratings[idea.title] !== -1)
+    .map(idea => ({ idea, score: ideaMatches(idea, flavor).length + (ratings[idea.title] === 1 ? 3 : 0) }))
     .sort((a, b) => b.score - a.score);
   const day = todaySeed();
   const hist = ideaHistory();
   const daysSince = idea => (typeof hist[idea.title] === 'number' ? day - hist[idea.title] : 999);
+  const cooldownOf = idea => (ratings[idea.title] === 1 ? 3 : 7);
   const want = Math.min(4, scored.length);
-  let candidates = scored.filter(x => daysSince(x.idea) >= 7);
+  let candidates = scored.filter(x => daysSince(x.idea) >= cooldownOf(x.idea));
   if (candidates.length < want) {
-    const rest = scored.filter(x => daysSince(x.idea) < 7)
+    const rest = scored.filter(x => daysSince(x.idea) < cooldownOf(x.idea))
       .sort((a, b) => daysSince(b.idea) - daysSince(a.idea));
     candidates = candidates.concat(rest);
   }
-  const window = Math.min(candidates.length, 24);
+  const window = Math.min(candidates.length, 12);
   const rand = mulberry32(day);
   const used = new Set();
   const usedTags = new Set();
@@ -1821,6 +1837,7 @@ document.getElementById('btn-web-ideas').onclick = () => {
   const box = document.getElementById('web-list');
   const picks = dailyIdeas();
   box.innerHTML = '';
+  const ratings = ideaRatings();
   picks.forEach(idea => {
     const matches = ideaMatches(idea, userFlavorWords());
     const div = document.createElement('div');
@@ -1855,7 +1872,24 @@ document.getElementById('btn-web-ideas').onclick = () => {
     google.rel = 'noopener';
     google.style.cssText = 'align-self:center;text-decoration:none';
     google.textContent = 'Google';
-    actions.append(find, google);
+    const like = document.createElement('button');
+    like.textContent = ratings[idea.title] === 1 ? '✅ Gefällt dir' : '👍';
+    like.onclick = () => {
+      const r = ideaRatings();
+      if (r[idea.title] === 1) delete r[idea.title]; else r[idea.title] = 1;
+      saveIdeaRatings(r);
+      like.textContent = r[idea.title] === 1 ? '✅ Gefällt dir' : '👍';
+    };
+    const dislike = document.createElement('button');
+    dislike.textContent = '👎';
+    dislike.title = 'Diese Idee nicht mehr zeigen';
+    dislike.onclick = () => {
+      const r = ideaRatings();
+      r[idea.title] = -1;
+      saveIdeaRatings(r);
+      div.remove();
+    };
+    actions.append(find, google, like, dislike);
     div.append(media, text, actions);
     box.appendChild(div);
   });
