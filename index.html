@@ -382,6 +382,9 @@
         <datalist id="tag-suggestions"></datalist>
         <div id="tag-chips" class="badge-bar"></div>
       </div>
+      <div class="field"><label>Dazu passt (optional – eigene Rezepte anklicken zum Verlinken)</label>
+        <div id="related-chips" class="badge-bar"></div>
+      </div>
       <div class="field"><label>Hinzugefügt am (wenn du das Datum kennst – sonst frei lassen)</label>
         <input name="createdAt" type="date">
       </div>
@@ -530,6 +533,7 @@ function load() {
 function migrateRecipe(r) {
   if (r.category && !r.tags) { r.tags = [r.category]; delete r.category; }
   if (!Array.isArray(r.tags)) r.tags = [];
+  if (!Array.isArray(r.related)) r.related = [];
   if (r.image && !(Array.isArray(r.images) && r.images.length)) r.images = [r.image];
   if (!Array.isArray(r.images)) r.images = [];
 }
@@ -613,6 +617,15 @@ function renderTagBar() {
   allTags().forEach(t => mk(t, t));
 }
 
+function relatedLinks(r) {
+  const links = (r.related || [])
+    .map(id => recipes.find(x => x.id === id))
+    .filter(Boolean);
+  if (!links.length) return '';
+  return `<h4>🔗 Dazu passt</h4><div id="detail-related"><p>${links.map(x =>
+    `<a href="#" data-related="${esc(x.id)}">${esc(x.title)}</a>`).join('<br>')}</p></div>`;
+}
+
 function openDetail(id) {
   const r = recipes.find(x => x.id === id);
   if (!r) return;
@@ -639,14 +652,18 @@ function openDetail(id) {
     <ul id="detail-ing"></ul>
     <h4>Zubereitung</h4>
     ${renderSteps(r.steps)}
-    ${r.note ? `<h4>📝 Notiz</h4><p style="white-space:pre-wrap;line-height:1.5">${esc(r.note)}</p>` : ''}`;
+    ${r.note ? `<h4>📝 Notiz</h4><p style="white-space:pre-wrap;line-height:1.5">${esc(r.note)}</p>` : ''}
+    ${relatedLinks(r)}`;
+  document.querySelectorAll('#detail-related a[data-related]').forEach(a => {
+    a.onclick = e => { e.preventDefault(); openDetail(a.dataset.related); };
+  });
   const ds = document.getElementById('detail-servings');
   if (ds) ds.oninput = e => {
     detailServings = Math.max(1, +e.target.value || r.servings);
     renderDetailIngredients(r);
   };
   renderDetailIngredients(r);
-  detailDialog.showModal();
+  if (!detailDialog.open) detailDialog.showModal();
 }
 
 function cleanSearchTitle(t) {
@@ -883,6 +900,7 @@ function markCooked(id) {
 function deleteRecipe(id) {
   if (!confirm('Rezept wirklich löschen?')) return;
   recipes = recipes.filter(r => r.id !== id);
+  recipes.forEach(r => { r.related = (r.related || []).filter(x => x !== id); });
   save(); render(); detailDialog.close();
 }
 
@@ -939,11 +957,34 @@ function renderTagChips() {
   });
 }
 
+let formRelated = [];
+
+function renderRelatedChips() {
+  const box = document.getElementById('related-chips');
+  box.innerHTML = '';
+  recipes.filter(r => r.id !== form.dataset.id)
+    .sort((a, b) => a.title.localeCompare(b.title, 'de'))
+    .forEach(r => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'badge' + (formRelated.includes(r.id) ? ' active' : '');
+      b.textContent = r.title;
+      b.onclick = () => {
+        formRelated = formRelated.includes(r.id)
+          ? formRelated.filter(id => id !== r.id)
+          : [...formRelated, r.id];
+        renderRelatedChips();
+      };
+      box.appendChild(b);
+    });
+}
+
 function openForm(r) {
   form.reset();
   ingList.innerHTML = '';
   pendingImages = [];
   formRecipe = r || null;
+  formRelated = r ? [...(r.related || [])] : [];
   formSuggestDismissedSession = false;
   formImgAttempt = 0;
   renderImgPreview();
@@ -963,8 +1004,9 @@ function openForm(r) {
   } else {
     addIngRow();
   }
-  renderTagChips();
   form.dataset.id = r ? r.id : '';
+  renderTagChips();
+  renderRelatedChips();
   formDialog.showModal();
   renderFormImgSuggest();
 }
@@ -1058,6 +1100,7 @@ form.addEventListener('submit', e => {
     ingredients: ings,
     steps: form.steps.value.split('\n').map(s => s.trim()).filter(Boolean),
     note: form.note.value.trim() || undefined,
+    related: formRelated.length ? [...formRelated] : undefined,
     sourceUrl: form.sourceUrl.value.trim() || undefined,
     createdAt: form.createdAt.value || undefined,
     image: pendingImages[0] || undefined,
