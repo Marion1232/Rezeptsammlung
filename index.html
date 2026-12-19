@@ -139,7 +139,8 @@
     #detail-dialog { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; border-radius: 0; }
     #web-dialog { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; border-radius: 0; }
     .sugg { padding: .7rem .8rem; }
-    .sugg-actions { flex: 1 1 100%; }
+    .sugg-actions { flex: 1 1 100%; gap: .35rem; flex-wrap: nowrap; }
+    .sugg-actions button, .sugg-actions .badge { font-size: .78rem; padding: .32rem .55rem; }
     .detail .dialog-head { flex-direction: column-reverse; align-items: stretch; gap: .5rem; }
     .detail .dialog-head > div { justify-content: flex-start; }
   }
@@ -2040,7 +2041,7 @@ document.getElementById('btn-web-ideas').onclick = () => {
     const actions = document.createElement('div');
     actions.className = 'sugg-actions';
     const find = document.createElement('button');
-    find.textContent = '🔗 Rezepte finden';
+    find.textContent = '🔗 Rezepte';
     find.onclick = () => window.open(chefkochSearchUrl(idea.q), '_blank', 'noopener');
     const google = document.createElement('a');
     google.className = 'badge';
@@ -2109,7 +2110,7 @@ document.getElementById('btn-web-ideas').onclick = () => {
         const actions = document.createElement('div');
         actions.className = 'sugg-actions';
         const find = document.createElement('button');
-        find.textContent = '🔗 Rezepte finden';
+        find.textContent = '🔗 Rezepte';
         find.onclick = () => window.open(chefkochSearchUrl(idea.q), '_blank', 'noopener');
         const google = document.createElement('a');
         google.className = 'badge';
