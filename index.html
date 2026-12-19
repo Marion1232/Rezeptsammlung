@@ -617,8 +617,28 @@ function renderTagBar() {
   allTags().forEach(t => mk(t, t));
 }
 
+function relatedIds(r) {
+  return [...new Set([
+    ...(r.related || []),
+    ...recipes.filter(x => x.id !== r.id && (x.related || []).includes(r.id)).map(x => x.id)
+  ])];
+}
+
+function syncRelated(id, prevRelated, nextRelated) {
+  prevRelated.filter(x => !nextRelated.includes(x)).forEach(otherId => {
+    const other = recipes.find(r => r.id === otherId);
+    if (other) other.related = (other.related || []).filter(x => x !== id);
+  });
+  nextRelated.filter(x => !prevRelated.includes(x)).forEach(otherId => {
+    const other = recipes.find(r => r.id === otherId);
+    if (other && other.id !== id && !(other.related || []).includes(id)) {
+      other.related = [...(other.related || []), id];
+    }
+  });
+}
+
 function relatedLinks(r) {
-  const links = (r.related || [])
+  const links = relatedIds(r)
     .map(id => recipes.find(x => x.id === id))
     .filter(Boolean);
   if (!links.length) return '';
@@ -984,7 +1004,7 @@ function openForm(r) {
   ingList.innerHTML = '';
   pendingImages = [];
   formRecipe = r || null;
-  formRelated = r ? [...(r.related || [])] : [];
+  formRelated = r ? relatedIds(r) : [];
   formSuggestDismissedSession = false;
   formImgAttempt = 0;
   renderImgPreview();
@@ -1107,6 +1127,7 @@ form.addEventListener('submit', e => {
     images: [...pendingImages],
   };
   const prev = recipes.find(r => r.id === data.id);
+  const prevRelated = prev ? [...(prev.related || [])] : [];
   if (prev) {
     data.createdAt = form.createdAt.value || prev.createdAt || undefined;
     data.cookedCount = prev.cookedCount;
@@ -1116,6 +1137,7 @@ form.addEventListener('submit', e => {
   } else {
     recipes.push(data);
   }
+  syncRelated(data.id, prevRelated, formRelated);
   save(); render(); formDialog.close();
 });
 
