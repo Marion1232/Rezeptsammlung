@@ -35,7 +35,9 @@ Lies sie, bevor du Änderungen an `index.html` machst. Die Feature-Sicht für di
 ## 📸 OCR-/Screenshot-Import
 
 - Tesseract.js im Browser, Deutsch. **Qualitätsschwelle:** confidence < 55 % oder kein sinnvoller Text → Felder leer + Warnung statt Müll.
-- Zeilen-Filter (in dieser Reihenfolge wichtig): `ocrStatusJunk` (Statusleisten „13:41 …", ©/®/™, „Screenshot/Bildschirmfoto", symbol-lastige Zeilen) → `cleanOcrLine` → `plausibleIngredient`/`plausibleStep` → Titel nur über `plausibleTitle` (kein Sektions-Header, keine Mengen, keine Deko-Zeichen; sonst Feld leer lassen).
+- **Bildvorverarbeitung** (`prepareOcrImage`) vor der Erkennung: kleine Bilder bis 2-fach hochskalieren (Ziel ~1400 px lange Seite); bei mittlerer Helligkeit < 140 automatisch invertieren **und** Kontrast verstärken (Faktor 1.4 um 128) – dunkle, gestylte Karten mit heller Schrift werden so deutlich besser gelesen.
+- Zeilen-Filter (in dieser Reihenfolge wichtig): `ocrStatusJunk` (Statusleisten „13:41 …", ©/®/™, „Screenshot/Bildschirmfoto", symbol-lastige Zeilen, Portionsangaben wie „Für 1 Portion"/„1 Portion") → `cleanOcrLine` (normalisiert auch OCR-Einheitenfehler nach der Menge: 2EU/2EB/2EC/2EL → „2 EL") → `plausibleIngredient`/`plausibleStep` → Titel nur über `plausibleTitle` und **nur aus dem Kopfbereich vor dem ersten Abschnitts-Header** (kein Sektions-Header, keine Mengen, keine Deko-Zeichen; sonst Feld leer lassen).
+- **Fortsetzungszeilen:** kleingeschriebene Zeilen bzw. Zeilen nach einer Fortsetzung werden an die vorherige Zutat angehängt (auch in Layouts ohne Abschnitts-Überschrift). Eine Zeile mit Mengen-Erkennung (`ING_RE` **oder** `AMOUNT_LIKE_RE` – letztere fängt OCR-Sonderzeichen wie „% TL …" ab) startet immer eine **neue** Zutat und beendet die Fortsetzungskette; eigenständige Zutaten ohne Menge (Salz, Pfeffer) bleiben getrennt.
 - Einheiten-Wörterbuch `UNIT_WORDS` und `ING_RE` erkennen Mengen + Einheit + Name; vorhandene Schritt-Nummerierung wird übernommen.
 - Link-Import nutzt strukturierte Daten (JSON-LD) bevorzugt, sonst Proxys (`PROXIES`-Array) bzw. `fetchJinaText` als Textdienst-Fallback. Beides kann blockiert sein – dann ist Screenshot-Import der Weg.
 
