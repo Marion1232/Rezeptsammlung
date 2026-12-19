@@ -137,6 +137,8 @@
   #detail-dialog { width: min(94vw, 820px); }
   @media (max-width: 640px) {
     #detail-dialog { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; border-radius: 0; }
+    #web-dialog { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; border-radius: 0; }
+    .sugg { padding: .7rem .8rem; }
     .detail .dialog-head { flex-direction: column-reverse; align-items: stretch; gap: .5rem; }
     .detail .dialog-head > div { justify-content: flex-start; }
   }
@@ -215,8 +217,11 @@
     align-items: center;
     justify-content: space-between;
     gap: .75rem;
+    flex-wrap: wrap;
   }
   .sugg .why { color: var(--muted); font-size: .82rem; }
+  .sugg .sugg-text { flex: 1 1 190px; min-width: 0; }
+  .sugg-actions { display: flex; gap: .4rem; flex-wrap: wrap; align-items: center; }
   .paste-hint { font-size: .82rem; color: var(--muted); margin-top: .4rem; }
   .day-row {
     display: flex;
@@ -470,10 +475,12 @@
   <div class="dialog-body">
     <div class="dialog-head">
       <h2>🌍 Ideen für heute</h2>
+      <button id="btn-likes-view" class="badge" style="margin-left:auto">⭐ Merkliste</button>
       <button class="close-x" onclick="webDialog.close()">✕</button>
     </div>
     <p style="color:var(--muted);font-size:.9rem;margin:.2rem 0 .8rem">Passend zu deinen Rezepten ausgewählt, täglich neu. „Rezepte finden" öffnet die Suche auf Chefkoch (frei zugänglich), daneben gibt es einen Google-Link.</p>
     <div id="web-list"></div>
+    <div id="likes-list" class="hidden"></div>
   </div>
 </dialog>
 
@@ -1871,15 +1878,29 @@ function generatedIdeas() {
   return out;
 }
 
+function ideaDayPicks() {
+  try { return JSON.parse(localStorage.getItem('web-ideas-picks-v1') || 'null'); } catch (e) { return null; }
+}
+
+function saveIdeaDayPicks(day, titles) {
+  try { localStorage.setItem('web-ideas-picks-v1', JSON.stringify({ day, titles })); } catch (e) { /* egal */ }
+}
+
 function dailyIdeas() {
-  const flavor = userFlavorWords();
+  const day = todaySeed();
   const ratings = ideaRatings();
+  const saved = ideaDayPicks();
+  if (saved && saved.day === day && Array.isArray(saved.titles)) {
+    const pool = [...WEB_IDEAS, ...generatedIdeas()].filter(idea => ratings[idea.title] !== -1);
+    const fixed = saved.titles.map(t => pool.find(i => i.title === t)).filter(Boolean);
+    if (fixed.length) return fixed;
+  }
+  const flavor = userFlavorWords();
   const season = currentSeason();
   const scored = [...WEB_IDEAS, ...generatedIdeas()]
     .filter(idea => ratings[idea.title] !== -1)
     .map(idea => ({ idea, score: ideaMatches(idea, flavor).length + ((idea.tags || []).some(t => t.toLowerCase() === season) ? 2 : 0) }))
     .sort((a, b) => b.score - a.score);
-  const day = todaySeed();
   const hist = ideaHistory();
   const daysSince = idea => (typeof hist[idea.title] === 'number' ? day - hist[idea.title] : 999);
   const want = Math.min(4, scored.length);
@@ -1909,6 +1930,7 @@ function dailyIdeas() {
     if (picks.length >= want) break;
   }
   recordIdeaPicks(picks);
+  saveIdeaDayPicks(day, picks.map(p => p.title));
   return picks;
 }
 
@@ -1938,9 +1960,10 @@ document.getElementById('btn-web-ideas').onclick = () => {
       });
     }, picks.indexOf(idea) * 600);
     const text = document.createElement('div');
+    text.className = 'sugg-text';
     text.innerHTML = `<strong>${esc(idea.title)}</strong><div class="why">${matches.length ? 'passt zu: ' + esc(matches.join(', ')) : 'Idee für Abwechslung'}</div>`;
     const actions = document.createElement('div');
-    actions.style.cssText = 'display:flex;gap:.4rem;flex-wrap:wrap';
+    actions.className = 'sugg-actions';
     const find = document.createElement('button');
     find.textContent = '🔗 Rezepte finden';
     find.onclick = () => window.open(chefkochSearchUrl(idea.q), '_blank', 'noopener');
@@ -1975,6 +1998,63 @@ document.getElementById('btn-web-ideas').onclick = () => {
     div.append(media, text, actions);
     box.appendChild(div);
   });
+  const likesView = document.getElementById('likes-list');
+  const toggleBtn = document.getElementById('btn-likes-view');
+  const showIdeasView = () => {
+    likesView.classList.add('hidden');
+    box.classList.remove('hidden');
+    toggleBtn.textContent = '⭐ Merkliste';
+  };
+  toggleBtn.onclick = () => {
+    if (likesView.classList.contains('hidden')) {
+      likesView.innerHTML = '';
+      const likes = ideaLikes();
+      if (!likes.length) {
+        const p = document.createElement('p');
+        p.style.cssText = 'color:var(--muted);font-size:.9rem';
+        p.textContent = 'Noch keine gemerkten Ideen – tippe in den Vorschlägen auf 👍. Gemerkte Ideen bleiben gespeichert und verfeinern deine Vorschläge.';
+        likesView.appendChild(p);
+      }
+      const pool = [...WEB_IDEAS, ...generatedIdeas()];
+      likes.forEach(title => {
+        const idea = pool.find(i => i.title === title);
+        if (!idea) return;
+        const div = document.createElement('div');
+        div.className = 'sugg';
+        const text = document.createElement('div');
+        text.className = 'sugg-text';
+        text.innerHTML = `<strong>${esc(idea.title)}</strong><div class="why">${esc((idea.tags || []).join(', '))}</div>`;
+        const actions = document.createElement('div');
+        actions.className = 'sugg-actions';
+        const find = document.createElement('button');
+        find.textContent = '🔗 Rezepte finden';
+        find.onclick = () => window.open(chefkochSearchUrl(idea.q), '_blank', 'noopener');
+        const google = document.createElement('a');
+        google.className = 'badge';
+        google.href = googleSearchUrl(idea.q);
+        google.target = '_blank';
+        google.rel = 'noopener';
+        google.style.cssText = 'align-self:center;text-decoration:none';
+        google.textContent = 'Google';
+        const del = document.createElement('button');
+        del.textContent = '❌ Weg';
+        del.title = 'Aus der Merkliste entfernen';
+        del.onclick = () => {
+          saveIdeaLikes(ideaLikes().filter(t => t !== idea.title));
+          div.remove();
+        };
+        actions.append(find, google, del);
+        div.append(text, actions);
+        likesView.appendChild(div);
+      });
+      box.classList.add('hidden');
+      likesView.classList.remove('hidden');
+      toggleBtn.textContent = '🌍 Ideen';
+    } else {
+      showIdeasView();
+    }
+  };
+  showIdeasView();
   webDialog.showModal();
 };
 webDialog.addEventListener('click', e => { if (e.target === webDialog) webDialog.close(); });
