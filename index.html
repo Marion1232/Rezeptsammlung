@@ -1370,6 +1370,34 @@ function plausibleStep(l) {
   if (/[:,;]$/.test(s)) return false;
   if (s.split(/\s+/).length < 3) return false;
   if (!looksLikeWords(s)) return false;
+  const junk = (s.match(/[^\w\säöüÄÖÜß.,\-/()%&+°'!?:;]/g) || []).length;
+  if (junk > s.length * 0.3) return false;
+  return true;
+}
+
+function ocrStatusJunk(s) {
+  const t = String(s).trim();
+  if (!t) return true;
+  if (/[©®™]/.test(t)) return true;
+  if (/screenshot|bildschirmfoto/i.test(t)) return true;
+  const m = t.match(/^\d{1,2}:\d{2}\s+(.*)$/);
+  if (m && !/[a-zäöüß]{4,}/.test(m[1])) return true;
+  const letters = (t.match(/[a-zäöüß]/gi) || []).length;
+  if (t.length >= 6 && letters / t.length < 0.4) return true;
+  return false;
+}
+
+function plausibleTitle(l) {
+  const s = cleanOcrLine(l);
+  if (s.length < 4 || s.length > 80) return false;
+  if (SECTION_RE.test(s)) return false;
+  if (ING_RE.test(s)) return false;
+  if (/^\d{1,2}:\d{2}\b/.test(s)) return false;
+  if (/[.:;,]$/.test(s)) return false;
+  if (/[↓↑→←»«‹›|]/.test(s) || /ausdrucken|weiterlesen/i.test(s)) return false;
+  if (!looksLikeWords(s)) return false;
+  const letters = (s.match(/[a-zäöüß]/gi) || []).length;
+  if (letters / s.length < 0.5) return false;
   return true;
 }
 
@@ -1383,9 +1411,9 @@ function toIngredient(line) {
 }
 
 function parseOcrText(text) {
-  const lines = text.split('\n').map(s => s.trim()).filter(Boolean);
+  const lines = text.split('\n').map(s => s.trim()).filter(Boolean).filter(l => !ocrStatusJunk(l));
   let mode = null, title = '', ingredients = [], steps = [];
-  lines.forEach((line, i) => {
+  lines.forEach(line => {
     if (line.length < 3) return;
     if (SECTION_RE.test(line)) {
       mode = /zutat/i.test(line) ? 'ing' : 'step';
@@ -1394,14 +1422,13 @@ function parseOcrText(text) {
     const clean = cleanOcrLine(line);
     if (mode === null && NUM_STEP_RE.test(clean)) { if (plausibleStep(clean)) steps.push(clean); return; }
     if (ING_RE.test(clean) && mode !== 'step') { if (plausibleIngredient(clean)) ingredients.push(clean); return; }
-    if (!title && i === 0 && !ING_RE.test(line)) {
-      if (clean.length >= 4 && looksLikeWords(clean) && !/[:,;]$/.test(clean)) title = clean;
-      return;
-    }
     if (mode === 'ing') { if (plausibleIngredient(clean)) ingredients.push(clean); }
     else if (plausibleStep(clean)) steps.push(clean);
   });
-  if (!title && lines.length) title = lines[0];
+  if (!title) {
+    const found = lines.find(plausibleTitle);
+    if (found) title = cleanOcrLine(found);
+  }
   return { title, ingredients: ingredients.join('\n'), steps: steps.join('\n') };
 }
 
