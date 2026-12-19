@@ -1028,9 +1028,9 @@ function prepareOcrImage(dataUrl) {
       }
       if (n && sum / n < 140) {
         for (let i = 0; i < px.length; i += 4) {
-          px[i] = 255 - px[i];
-          px[i + 1] = 255 - px[i + 1];
-          px[i + 2] = 255 - px[i + 2];
+          px[i] = (127 - px[i]) * 1.4 + 128;
+          px[i + 1] = (127 - px[i + 1]) * 1.4 + 128;
+          px[i + 2] = (127 - px[i + 2]) * 1.4 + 128;
         }
         ctx.putImageData(data, 0, 0);
       }
@@ -1367,6 +1367,7 @@ function ensureTesseract() {
 
 const UNIT_WORDS = 'g|kg|ml|l|cl|el|tl|prise|prisen|bund|bünde|dosen?|packungen?|stück|stk|becher|gläser|glas|esslöffel|teelöffel|päckchen|zel?l|zehen|can|cups?|tbsp|tsp|oz|lbs?|wgf|pkg|packages?|slices?|sticks?|cloves?|tins?|bottles?';
 const ING_RE = new RegExp(`^\\s*(\\d+([.,]\\d+)?(?:\\s*/\\s*\\d+)?|½|¼|¾|\\d+\\s*[-/]\\s*\\d+)\\s*(?:(${UNIT_WORDS})\\.?\\s*)?(.+)`, 'i');
+const AMOUNT_LIKE_RE = new RegExp(`^[\\d%§½¼¾]+[.,]?\\d*\\s*(?:${UNIT_WORDS})\\.?`, 'i');
 const SECTION_RE = /^[^a-zäöüß]*(zutaten?|zubereitung|anleitung|schritte|preparation|instructions|steps)[^a-zäöüß]*$/i;
 const NUM_STEP_RE = /^\d+[.)]\s+\S/;
 
@@ -1375,6 +1376,7 @@ function cleanOcrLine(l) {
   s = s.replace(/^[•·▪●◦‣*®©™\-–—>»]+\s*/, '');
   s = s.replace(/^[a-zäöüß]{1,2}\s+(?=[\d½¼¾])/i, '');
   s = s.replace(/^(\d+)?\s*[\]\}>]\s*/, m => m.replace(/[\]\}>]/g, ''));
+  s = s.replace(/^(\d+(?:[.,]\d+)?)\s*(EU|EB|EC|EL)\b/i, '$1 EL');
   return s.trim();
 }
 
@@ -1450,7 +1452,7 @@ function parseOcrText(text) {
   const ingredients = [], steps = [];
   const addIngredient = line => {
     if (!plausibleIngredient(line)) return;
-    const hasAmount = ING_RE.test(line);
+    const hasAmount = ING_RE.test(line) || AMOUNT_LIKE_RE.test(line);
     const append = !hasAmount && ingredients.length > 0 && (continuation || /^[a-zäöüß]/.test(line));
     if (append) {
       ingredients[ingredients.length - 1] += ' ' + line;
@@ -1468,14 +1470,15 @@ function parseOcrText(text) {
       return;
     }
     const clean = cleanOcrLine(line);
-    if (!title && !contentSeen && mode === null && !ING_RE.test(clean) && plausibleTitle(clean)) {
+    const hasAmountLike = ING_RE.test(clean) || AMOUNT_LIKE_RE.test(clean);
+    if (!title && !contentSeen && mode === null && !hasAmountLike && plausibleTitle(clean)) {
       title = clean;
       return;
     }
     if (mode === null && NUM_STEP_RE.test(clean)) { if (plausibleStep(clean)) { steps.push(clean); contentSeen = true; } return; }
-    if (ING_RE.test(clean) && mode !== 'step') { addIngredient(clean); return; }
+    if (hasAmountLike && mode !== 'step') { addIngredient(clean); return; }
     if (mode === 'ing') addIngredient(clean);
-    else if (mode === null && ingredients.length && !ING_RE.test(clean) && (continuation || /^[a-zäöüß]/.test(clean))) addIngredient(clean);
+    else if (mode === null && ingredients.length && !hasAmountLike && (continuation || /^[a-zäöüß]/.test(clean))) addIngredient(clean);
     else if (plausibleStep(clean)) { steps.push(clean); contentSeen = true; }
   });
   return { title, ingredients: ingredients.join('\n'), steps: steps.join('\n') };
