@@ -139,6 +139,7 @@
     #detail-dialog { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; border-radius: 0; }
     #web-dialog { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; border-radius: 0; }
     .sugg { padding: .7rem .8rem; }
+    .sugg-actions { flex: 1 1 100%; }
     .detail .dialog-head { flex-direction: column-reverse; align-items: stretch; gap: .5rem; }
     .detail .dialog-head > div { justify-content: flex-start; }
   }
@@ -1856,14 +1857,30 @@ const GEN_TEMPLATES = [
   { de: 'Curry', en: 'curry', tag: 'Curry' },
   { de: 'Toast', en: 'toast', tag: 'schnell' },
 ];
-const GEN_STOPWORDS = new Set(['suppe', 'pfanne', 'auflauf', 'salat', 'curry', 'toast', 'gram', 'stück', 'prise', 'esslöffel', 'teelöffel', 'bund', 'dose', 'glas', 'packung', 'rezept', 'portionen']);
+const GEN_STOPWORDS = new Set(['suppe', 'pfanne', 'auflauf', 'salat', 'curry', 'toast', 'gram', 'stück', 'prise', 'esslöffel', 'teelöffel', 'bund', 'dose', 'glas', 'packung', 'rezept', 'portion', 'portionen', 'oder', 'sowie', 'etwa', 'circa', 'optional', 'rest', 'restliche', 'groß', 'klein', 'mittel', 'frisch', 'gehackt', 'gewürfelt', 'geviertelt', 'geschnitten', 'scheibe', 'würfel', 'milliliter', 'liter', 'kilo', 'kilogramm', 'roß', 'rohe', 'etwas', 'beliebig', 'geschmack', 'wasser', 'garen', 'kalt', 'warm', 'stange', 'knolle', 'kopf', 'blatt', 'streifen', 'spritzer', 'handvoll', 'nach', 'beliebte', 'vegetarisch', 'vegan', 'nachtisch', 'hauptgericht', 'frühstück', 'backen', 'schnell', 'einfach', 'süß', 'herzhaft', 'dessert', 'kleinkind', 'winter', 'sommer', 'frühling', 'herbst', 'ofen', 'eigene', 'idee']);
+
+function genStopBase(w) {
+  return w.replace(/(en|er|es|e|n|s)$/, '');
+}
+
+function genIsStop(w) {
+  return GEN_STOPWORDS.has(w) || GEN_STOPWORDS.has(genStopBase(w));
+}
 
 function generatedIdeas() {
   const freq = {};
-  recipes.forEach(r => r.ingredients.forEach(i =>
-    String(i.name).toLowerCase().split(/[^a-zäöüß]+/).forEach(w => {
-      if (w.length >= 4 && !GEN_STOPWORDS.has(w)) freq[w] = (freq[w] || 0) + 1;
-    })));
+  const counts = {};
+  recipes.forEach(r => {
+    (r.tags || []).forEach(t => String(t).toLowerCase().split(/[^a-zäöüß]+/).forEach(w => {
+      if (w.length >= 4 && !genIsStop(w)) freq[w] = (freq[w] || 0) + 3;
+    }));
+    const words = new Set();
+    r.ingredients.forEach(i => String(i.name).toLowerCase().split(/[^a-zäöüß]+/).forEach(w => {
+      if (w.length >= 4 && !genIsStop(w)) words.add(w);
+    }));
+    words.forEach(w => { counts[w] = (counts[w] || 0) + 1; });
+  });
+  Object.entries(counts).forEach(([w, n]) => { if (n >= 2) freq[w] = (freq[w] || 0) + n; });
   const top = Object.entries(freq).sort((a, b) => b[1] - a[1]).slice(0, 8).map(e => e[0]);
   const cap = w => w.charAt(0).toUpperCase() + w.slice(1);
   const out = [];
