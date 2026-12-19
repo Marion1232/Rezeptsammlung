@@ -139,6 +139,7 @@
     #detail-dialog { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; border-radius: 0; }
     #web-dialog { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; border-radius: 0; }
     .sugg { padding: .7rem .8rem; }
+    .sugg-actions { flex: 1 1 100%; }
     .detail .dialog-head { flex-direction: column-reverse; align-items: stretch; gap: .5rem; }
     .detail .dialog-head > div { justify-content: flex-start; }
   }
@@ -1716,6 +1717,55 @@ function saveIdeaLikes(list) {
   try { localStorage.setItem('web-ideas-likes-v1', JSON.stringify(list)); } catch (e) { /* egal */ }
 }
 
+const CK_CHECK_TTL = 14 * 24 * 3600e3;
+
+function chefkochCheckCache() {
+  try { return JSON.parse(localStorage.getItem('chefkoch-check-v1') || '{}'); } catch (e) { return {}; }
+}
+
+function chefkochSlugify(w) {
+  return w.toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss');
+}
+
+const CK_FILLER = new Set(['oder', 'sowie', 'etwa', 'circa', 'optional', 'rest', 'restliche', 'groß', 'klein', 'mittel', 'frisch', 'gehackt', 'gewürfelt', 'geviertelt', 'geschnitten', 'scheibe', 'würfel', 'roß', 'rohe', 'etwas', 'beliebig', 'geschmack', 'wasser', 'garen', 'kalt', 'warm', 'stange', 'knolle', 'kopf', 'blatt', 'streifen', 'spritzer', 'handvoll', 'nach', 'beliebte', 'gram', 'stück', 'prise', 'milliliter', 'liter', 'kilo', 'kilogramm']);
+
+function chefkochCheckTerms(q) {
+  return String(q).toLowerCase().split(/[^a-zäöüß]+/)
+    .map(chefkochSlugify)
+    .filter(w => w.length >= 4 && !CK_FILLER.has(w) && !CK_FILLER.has(genStopBase(w)));
+}
+
+function chefkochBad(q) {
+  const c = chefkochCheckCache()[String(q).toLowerCase()];
+  return !!(c && c.v === 'bad' && Date.now() - c.t < CK_CHECK_TTL);
+}
+
+async function chefkochCheck(q) {
+  const key = String(q).toLowerCase();
+  const cache = chefkochCheckCache();
+  const hit = cache[key];
+  if (hit && Date.now() - hit.t < CK_CHECK_TTL) return hit.v;
+  const terms = chefkochCheckTerms(q);
+  if (terms.length < 2) return 'ok';
+  try {
+    const text = await fetchJinaText(chefkochSearchUrl(q));
+    const slugs = [...new Set(
+      [...text.matchAll(/chefkoch\.de\/rezepte\/\d+\/([a-z0-9-]+)\.html/gi)].map(m => m[1].toLowerCase())
+    )];
+    const good = slugs.filter(s => terms.every(t => s.includes(t))).length;
+    if (good < 1) {
+      cache[key] = { v: 'bad', t: Date.now() };
+      try { localStorage.setItem('chefkoch-check-v1', JSON.stringify(cache)); } catch (e) { /* egal */ }
+      return 'bad';
+    }
+    cache[key] = { v: 'ok', t: Date.now() };
+    try { localStorage.setItem('chefkoch-check-v1', JSON.stringify(cache)); } catch (e) { /* egal */ }
+    return 'ok';
+  } catch (e) {
+    return 'unbekannt';
+  }
+}
+
 function chefkochSearchUrl(q) {
   return 'https://www.chefkoch.de/rs/s0/' + encodeURIComponent(q).replace(/%20/g, '+') + '/Rezepte.html';
 }
@@ -1856,20 +1906,44 @@ const GEN_TEMPLATES = [
   { de: 'Curry', en: 'curry', tag: 'Curry' },
   { de: 'Toast', en: 'toast', tag: 'schnell' },
 ];
-const GEN_STOPWORDS = new Set(['suppe', 'pfanne', 'auflauf', 'salat', 'curry', 'toast', 'gram', 'stück', 'prise', 'esslöffel', 'teelöffel', 'bund', 'dose', 'glas', 'packung', 'rezept', 'portionen']);
+const GEN_SWEET_TEMPLATES = [
+  { de: 'Kompott', en: 'compote', tag: 'Nachtisch' },
+  { de: 'Muffins', en: 'muffins', tag: 'Backen' },
+  { de: 'Smoothie', en: 'smoothie', tag: 'Frühstück' },
+  { de: 'Pancakes', en: 'pancakes', tag: 'Frühstück' },
+];
+const GEN_SWEET_WORDS = new Set(['banane', 'bananen', 'apfel', 'äpfel', 'birne', 'birnen', 'erdbeere', 'erdbeeren', 'himbeere', 'himbeeren', 'brombeere', 'brombeeren', 'heidelbeere', 'heidelbeeren', 'blaubeere', 'blaubeeren', 'johannisbeere', 'johannisbeeren', 'kirsche', 'kirschen', 'pfirsich', 'pfirsiche', 'nektarine', 'nektarinen', 'pflaume', 'pflaumen', 'zwetschge', 'zwetschgen', 'rhabarber', 'mango', 'mangos', 'ananas', 'melone', 'wassermelone', 'honigmelone', 'trauben', 'quitte', 'quitten', 'aprikose', 'aprikosen', 'marille', 'marillen']);
+const GEN_STOPWORDS = new Set(['suppe', 'pfanne', 'auflauf', 'salat', 'curry', 'toast', 'gram', 'stück', 'prise', 'esslöffel', 'teelöffel', 'bund', 'dose', 'glas', 'packung', 'rezept', 'portion', 'portionen', 'oder', 'sowie', 'etwa', 'circa', 'optional', 'rest', 'restliche', 'groß', 'klein', 'mittel', 'frisch', 'gehackt', 'gewürfelt', 'geviertelt', 'geschnitten', 'scheibe', 'würfel', 'milliliter', 'liter', 'kilo', 'kilogramm', 'roß', 'rohe', 'etwas', 'beliebig', 'geschmack', 'wasser', 'garen', 'kalt', 'warm', 'stange', 'knolle', 'kopf', 'blatt', 'streifen', 'spritzer', 'handvoll', 'nach', 'beliebte', 'vegetarisch', 'vegan', 'nachtisch', 'hauptgericht', 'frühstück', 'backen', 'schnell', 'einfach', 'süß', 'herzhaft', 'dessert', 'kleinkind', 'winter', 'sommer', 'frühling', 'herbst', 'ofen', 'eigene', 'idee', 'mehl', 'zucker', 'salz', 'pfeffer', 'öl', 'öle', 'butter', 'milch', 'sahne', 'schmand', 'eier', 'eigelb', 'eiweiß', 'hefe', 'backpulver', 'vanillezucker', 'vanille', 'essig', 'brühe', 'fond', 'wein', 'weißwein', 'rotwein', 'zimt', 'honig', 'senf', 'ketchup', 'mayonnaise', 'stärke', 'grieß', 'nudelwasser']);
+
+function genStopBase(w) {
+  return w.replace(/(en|er|es|e|n|s)$/, '');
+}
+
+function genIsStop(w) {
+  return GEN_STOPWORDS.has(w) || GEN_STOPWORDS.has(genStopBase(w));
+}
 
 function generatedIdeas() {
   const freq = {};
-  recipes.forEach(r => r.ingredients.forEach(i =>
-    String(i.name).toLowerCase().split(/[^a-zäöüß]+/).forEach(w => {
-      if (w.length >= 4 && !GEN_STOPWORDS.has(w)) freq[w] = (freq[w] || 0) + 1;
-    })));
+  const counts = {};
+  recipes.forEach(r => {
+    (r.tags || []).forEach(t => String(t).toLowerCase().split(/[^a-zäöüß]+/).forEach(w => {
+      if (w.length >= 4 && !genIsStop(w)) freq[w] = (freq[w] || 0) + 3;
+    }));
+    const words = new Set();
+    r.ingredients.forEach(i => String(i.name).toLowerCase().split(/[^a-zäöüß]+/).forEach(w => {
+      if (w.length >= 4 && !genIsStop(w)) words.add(w);
+    }));
+    words.forEach(w => { counts[w] = (counts[w] || 0) + 1; });
+  });
+  Object.entries(counts).forEach(([w, n]) => { if (n >= 2) freq[w] = (freq[w] || 0) + n; });
   const top = Object.entries(freq).sort((a, b) => b[1] - a[1]).slice(0, 8).map(e => e[0]);
   const cap = w => w.charAt(0).toUpperCase() + w.slice(1);
   const out = [];
   top.forEach((w, wi) => {
+    const tset = GEN_SWEET_WORDS.has(w) || GEN_SWEET_WORDS.has(genStopBase(w)) ? GEN_SWEET_TEMPLATES : GEN_TEMPLATES;
     for (let k = 0; k < 2; k++) {
-      const t = GEN_TEMPLATES[(wi * 2 + k) % GEN_TEMPLATES.length];
+      const t = tset[(wi * 2 + k) % tset.length];
       const title = `${cap(w)}-${t.de}`;
       if (WEB_IDEAS.some(i => i.title === title) || out.some(i => i.title === title)) continue;
       out.push({ title, q: `${w} ${t.de.toLowerCase()}`, en: `${w} ${t.en}`, tags: [t.tag, 'eigene Idee'] });
@@ -1899,6 +1973,7 @@ function dailyIdeas() {
   const season = currentSeason();
   const scored = [...WEB_IDEAS, ...generatedIdeas()]
     .filter(idea => ratings[idea.title] !== -1)
+    .filter(idea => !((idea.tags || []).includes('eigene Idee') && chefkochBad(idea.q)))
     .map(idea => ({ idea, score: ideaMatches(idea, flavor).length + ((idea.tags || []).some(t => t.toLowerCase() === season) ? 2 : 0) }))
     .sort((a, b) => b.score - a.score);
   const hist = ideaHistory();
@@ -1997,6 +2072,13 @@ document.getElementById('btn-web-ideas').onclick = () => {
     actions.append(find, google, like, dislike);
     div.append(media, text, actions);
     box.appendChild(div);
+    if ((idea.tags || []).includes('eigene Idee')) {
+      setTimeout(() => {
+        chefkochCheck(idea.q).then(v => {
+          if (v === 'bad' && div.isConnected) div.remove();
+        });
+      }, 1200 + picks.indexOf(idea) * 1500);
+    }
   });
   const likesView = document.getElementById('likes-list');
   const toggleBtn = document.getElementById('btn-likes-view');
