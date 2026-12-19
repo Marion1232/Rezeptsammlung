@@ -1765,21 +1765,54 @@ async function fetchCommonsImage(idea) {
   return cands[Math.floor(rand() * cands.length)];
 }
 
+function ideaHistory() {
+  try { return JSON.parse(localStorage.getItem('web-ideas-history-v1') || '{}'); } catch (e) { return {}; }
+}
+
+function recordIdeaPicks(picks) {
+  try {
+    const h = ideaHistory();
+    const day = todaySeed();
+    picks.forEach(p => { h[p.title] = day; });
+    localStorage.setItem('web-ideas-history-v1', JSON.stringify(h));
+  } catch (e) { /* egal */ }
+}
+
 function dailyIdeas() {
   const flavor = userFlavorWords();
   const scored = WEB_IDEAS
     .map(idea => ({ idea, score: ideaMatches(idea, flavor).length }))
     .sort((a, b) => b.score - a.score);
-  const pool = scored.slice(0, 12);
-  const rand = mulberry32(todaySeed());
-  const used = new Set();
-  const picks = [];
-  while (picks.length < Math.min(4, pool.length)) {
-    const idx = Math.floor(rand() * pool.length);
-    if (used.has(idx)) continue;
-    used.add(idx);
-    picks.push(pool[idx].idea);
+  const day = todaySeed();
+  const hist = ideaHistory();
+  const daysSince = idea => (typeof hist[idea.title] === 'number' ? day - hist[idea.title] : 999);
+  const want = Math.min(4, scored.length);
+  let candidates = scored.filter(x => daysSince(x.idea) >= 7);
+  if (candidates.length < want) {
+    const rest = scored.filter(x => daysSince(x.idea) < 7)
+      .sort((a, b) => daysSince(b.idea) - daysSince(a.idea));
+    candidates = candidates.concat(rest);
   }
+  const window = Math.min(candidates.length, 24);
+  const rand = mulberry32(day);
+  const used = new Set();
+  const usedTags = new Set();
+  const picks = [];
+  for (const pass of [0, 1]) {
+    let guard = 0;
+    while (picks.length < want && guard++ < 400) {
+      const idx = Math.floor(rand() * window);
+      if (used.has(idx)) continue;
+      const idea = candidates[idx].idea;
+      const mainTag = ((idea.tags && idea.tags[0]) || '').toLowerCase();
+      if (pass === 0 && mainTag && usedTags.has(mainTag)) continue;
+      used.add(idx);
+      if (mainTag) usedTags.add(mainTag);
+      picks.push(idea);
+    }
+    if (picks.length >= want) break;
+  }
+  recordIdeaPicks(picks);
   return picks;
 }
 
