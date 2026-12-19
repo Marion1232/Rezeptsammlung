@@ -667,6 +667,8 @@ const FOOD_WORDS = new Set([
   'rucola', 'radicchio', 'chicoree', 'kopfsalat', 'feldsalat', 'mais', 'erbsen', 'bohnen', 'linsen',
   'kichererbsen', 'tofu', 'lachs', 'lachsfilet', 'forelle', 'kabeljau', 'garnelen', 'shrimp', 'hähnchen',
   'haehnchen', 'huhn', 'putenbrust', 'rindfleisch', 'hackfleisch', 'hackbraten', 'schweinefilet', 'speck',
+  'süßkartoffel', 'grießbrei', 'milchreis', 'wirsing', 'erdbeere', 'rhabarber', 'wassermelone', 'gazpacho',
+  'puffer', 'bratlinge', 'wedges',
 ]);
 
 const FOOD_SUFFIX = /(suppe|salat|kuchen|auflauf|pfanne|curry|brot|brötchen|nudeln|pasta|soup|salad|cake|bread|stew|pie|pancake|waffle|smoothie|bowl|toast|dip|sauce|ragu|ragout|eintopf|gratin|shake|kompott|quiche|tarte|klops|bällchen|fritter|muffin|cookie|riegel|balls|wedges|strudel|schnitte|roll|gericht)$/i;
@@ -1617,6 +1619,23 @@ const WEB_IDEAS = [
   { title: 'Tarte flambée vegetarisch', q: 'flammkuchen vegetarisch', en: 'tarte flambee', tags: ['Hauptgericht', 'vegetarisch'] },
   { title: 'Blumenkohl-Reis-Pfanne', q: 'blumenkohl reis pfanne', en: 'cauliflower rice', tags: ['Blumenkohl', 'vegan'] },
   { title: 'Muffins ohne Zucker', q: 'muffins ohne zucker', en: 'muffins', tags: ['Nachtisch', 'Baby', 'Backen'] },
+  { title: 'Kürbissuppe', q: 'kürbissuppe', en: 'pumpkin soup', tags: ['Suppe', 'Herbst', 'Kleinkind', 'vegetarisch'] },
+  { title: 'Rote-Bete-Suppe', q: 'rote bete suppe', en: 'beetroot soup', tags: ['Suppe', 'Winter', 'vegetarisch'] },
+  { title: 'Gazpacho', q: 'gazpacho', en: 'gazpacho', tags: ['Suppe', 'Sommer', 'vegetarisch'] },
+  { title: 'Grüner Spargel aus dem Ofen', q: 'grüner spargel ofen', en: 'roasted asparagus', tags: ['Ofen', 'Frühling', 'vegetarisch'] },
+  { title: 'Kartoffelgratin', q: 'kartoffelgratin', en: 'potato gratin', tags: ['Ofen', 'Winter', 'Hauptgericht', 'vegetarisch'] },
+  { title: 'Wassermelonen-Feta-Salat', q: 'wassermelone feta salat', en: 'watermelon feta salad', tags: ['Salat', 'Sommer', 'vegetarisch'] },
+  { title: 'Feldsalat mit Orangen', q: 'feldsalat orange salat', en: 'lamb lettuce salad', tags: ['Salat', 'Winter', 'vegetarisch'] },
+  { title: 'Erdbeeren mit Quark', q: 'erdbeeren quark', en: 'strawberries quark', tags: ['Nachtisch', 'Sommer', 'Kleinkind', 'vegetarisch'] },
+  { title: 'Erdbeer-Rhabarber-Kompott', q: 'erdbeer rhabarber kompott', en: 'strawberry rhubarb compote', tags: ['Nachtisch', 'Frühling', 'Kleinkind', 'vegetarisch'] },
+  { title: 'Milchreis mit Apfelmus', q: 'milchreis apfelmus', en: 'rice pudding', tags: ['Nachtisch', 'Kleinkind', 'vegetarisch'] },
+  { title: 'Apfel-Grießbrei', q: 'grießbrei apfel', en: 'semolina porridge apple', tags: ['Frühstück', 'Kleinkind', 'vegetarisch', 'schnell'] },
+  { title: 'Süßkartoffel-Wedges', q: 'süßkartoffel wedges', en: 'sweet potato wedges', tags: ['Ofen', 'Kleinkind', 'vegan'] },
+  { title: 'Zucchini-Puffer', q: 'zucchini puffer', en: 'zucchini fritters', tags: ['Kleinkind', 'vegetarisch', 'schnell'] },
+  { title: 'Kartoffelpuffer mit Apfelmus', q: 'kartoffelpuffer apfelmus', en: 'potato pancakes', tags: ['Kleinkind', 'vegetarisch', 'Hauptgericht'] },
+  { title: 'Herzhafte Gemüse-Muffins', q: 'gemüse muffins herzhaft', en: 'savory vegetable muffins', tags: ['Backen', 'Kleinkind', 'vegetarisch'] },
+  { title: 'Haferflocken-Bratlinge', q: 'haferflocken bratlinge gemüse', en: 'vegetable oat patties', tags: ['Kleinkind', 'vegan', 'Hauptgericht'] },
+  { title: 'Wirsing-Kartoffel-Topf', q: 'wirsing kartoffel topf', en: 'cabbage potato stew', tags: ['Hauptgericht', 'Winter', 'vegetarisch', 'Kleinkind'] },
   { title: 'Kürbis-Curry', q: 'kürbis curry', en: 'pumpkin curry', tags: ['Curry', 'vegan'] },
   { title: 'Frischer Linsensalat', q: 'linsensalat', en: 'lentil salad', tags: ['Salat', 'vegan'] },
   { title: 'Ofenkartoffeln mit Kräuterquark', q: 'ofenkartoffeln kräuterquark', en: 'baked potatoes', tags: ['Ofen', 'Kartoffel'] },
@@ -1644,6 +1663,10 @@ function userFlavorWords() {
   recipes.forEach(r => (r.tags || []).forEach(t => set.add(t.toLowerCase())));
   recipes.forEach(r => r.ingredients.forEach(i =>
     String(i.name).toLowerCase().split(/[^a-zäöüß]+/).forEach(w => { if (w.length >= 4) set.add(w); })));
+  const liked = new Set(ideaLikes());
+  WEB_IDEAS.forEach(idea => {
+    if (liked.has(idea.title)) (idea.tags || []).forEach(t => set.add(t.toLowerCase()));
+  });
   return set;
 }
 
@@ -1665,6 +1688,25 @@ function ideaRatings() {
 
 function saveIdeaRatings(r) {
   try { localStorage.setItem('web-ideas-rating-v1', JSON.stringify(r)); } catch (e) { /* egal */ }
+}
+
+function ideaLikes() {
+  try {
+    const list = JSON.parse(localStorage.getItem('web-ideas-likes-v1') || '[]');
+    if (!Array.isArray(list)) return [];
+    const legacy = ideaRatings();
+    const old = Object.keys(legacy).filter(t => legacy[t] === 1);
+    if (old.length) {
+      old.forEach(t => { if (!list.includes(t)) list.push(t); delete legacy[t]; });
+      saveIdeaLikes(list);
+      saveIdeaRatings(legacy);
+    }
+    return list;
+  } catch (e) { return []; }
+}
+
+function saveIdeaLikes(list) {
+  try { localStorage.setItem('web-ideas-likes-v1', JSON.stringify(list)); } catch (e) { /* egal */ }
 }
 
 function chefkochSearchUrl(q) {
@@ -1791,21 +1833,59 @@ function recordIdeaPicks(picks) {
   } catch (e) { /* egal */ }
 }
 
+function currentSeason() {
+  const m = new Date().getMonth();
+  if (m <= 1 || m === 11) return 'winter';
+  if (m <= 4) return 'frühling';
+  if (m <= 7) return 'sommer';
+  return 'herbst';
+}
+
+const GEN_TEMPLATES = [
+  { de: 'Pfanne', en: 'skillet', tag: 'Hauptgericht' },
+  { de: 'Auflauf', en: 'casserole', tag: 'Ofen' },
+  { de: 'Suppe', en: 'soup', tag: 'Suppe' },
+  { de: 'Salat', en: 'salad', tag: 'Salat' },
+  { de: 'Curry', en: 'curry', tag: 'Curry' },
+  { de: 'Toast', en: 'toast', tag: 'schnell' },
+];
+const GEN_STOPWORDS = new Set(['suppe', 'pfanne', 'auflauf', 'salat', 'curry', 'toast', 'gram', 'stück', 'prise', 'esslöffel', 'teelöffel', 'bund', 'dose', 'glas', 'packung', 'rezept', 'portionen']);
+
+function generatedIdeas() {
+  const freq = {};
+  recipes.forEach(r => r.ingredients.forEach(i =>
+    String(i.name).toLowerCase().split(/[^a-zäöüß]+/).forEach(w => {
+      if (w.length >= 4 && !GEN_STOPWORDS.has(w)) freq[w] = (freq[w] || 0) + 1;
+    })));
+  const top = Object.entries(freq).sort((a, b) => b[1] - a[1]).slice(0, 8).map(e => e[0]);
+  const cap = w => w.charAt(0).toUpperCase() + w.slice(1);
+  const out = [];
+  top.forEach((w, wi) => {
+    for (let k = 0; k < 2; k++) {
+      const t = GEN_TEMPLATES[(wi * 2 + k) % GEN_TEMPLATES.length];
+      const title = `${cap(w)}-${t.de}`;
+      if (WEB_IDEAS.some(i => i.title === title) || out.some(i => i.title === title)) continue;
+      out.push({ title, q: `${w} ${t.de.toLowerCase()}`, en: `${w} ${t.en}`, tags: [t.tag, 'eigene Idee'] });
+    }
+  });
+  return out;
+}
+
 function dailyIdeas() {
   const flavor = userFlavorWords();
   const ratings = ideaRatings();
-  const scored = WEB_IDEAS
+  const season = currentSeason();
+  const scored = [...WEB_IDEAS, ...generatedIdeas()]
     .filter(idea => ratings[idea.title] !== -1)
-    .map(idea => ({ idea, score: ideaMatches(idea, flavor).length + (ratings[idea.title] === 1 ? 3 : 0) }))
+    .map(idea => ({ idea, score: ideaMatches(idea, flavor).length + ((idea.tags || []).some(t => t.toLowerCase() === season) ? 2 : 0) }))
     .sort((a, b) => b.score - a.score);
   const day = todaySeed();
   const hist = ideaHistory();
   const daysSince = idea => (typeof hist[idea.title] === 'number' ? day - hist[idea.title] : 999);
-  const cooldownOf = idea => (ratings[idea.title] === 1 ? 3 : 7);
   const want = Math.min(4, scored.length);
-  let candidates = scored.filter(x => daysSince(x.idea) >= cooldownOf(x.idea));
+  let candidates = scored.filter(x => daysSince(x.idea) >= 7);
   if (candidates.length < want) {
-    const rest = scored.filter(x => daysSince(x.idea) < cooldownOf(x.idea))
+    const rest = scored.filter(x => daysSince(x.idea) < 7)
       .sort((a, b) => daysSince(b.idea) - daysSince(a.idea));
     candidates = candidates.concat(rest);
   }
@@ -1837,7 +1917,6 @@ document.getElementById('btn-web-ideas').onclick = () => {
   const box = document.getElementById('web-list');
   const picks = dailyIdeas();
   box.innerHTML = '';
-  const ratings = ideaRatings();
   picks.forEach(idea => {
     const matches = ideaMatches(idea, userFlavorWords());
     const div = document.createElement('div');
@@ -1873,12 +1952,14 @@ document.getElementById('btn-web-ideas').onclick = () => {
     google.style.cssText = 'align-self:center;text-decoration:none';
     google.textContent = 'Google';
     const like = document.createElement('button');
-    like.textContent = ratings[idea.title] === 1 ? '✅ Gefällt dir' : '👍';
+    like.textContent = ideaLikes().includes(idea.title) ? '✅ Gefällt dir' : '👍';
+    like.title = 'Zeigt ähnliche Ideen öfter';
     like.onclick = () => {
-      const r = ideaRatings();
-      if (r[idea.title] === 1) delete r[idea.title]; else r[idea.title] = 1;
-      saveIdeaRatings(r);
-      like.textContent = r[idea.title] === 1 ? '✅ Gefällt dir' : '👍';
+      const list = ideaLikes();
+      const i = list.indexOf(idea.title);
+      if (i >= 0) list.splice(i, 1); else list.push(idea.title);
+      saveIdeaLikes(list);
+      like.textContent = list.includes(idea.title) ? '✅ Gefällt dir' : '👍';
     };
     const dislike = document.createElement('button');
     dislike.textContent = '👎';
@@ -1887,6 +1968,7 @@ document.getElementById('btn-web-ideas').onclick = () => {
       const r = ideaRatings();
       r[idea.title] = -1;
       saveIdeaRatings(r);
+      saveIdeaLikes(ideaLikes().filter(t => t !== idea.title));
       div.remove();
     };
     actions.append(find, google, like, dislike);
