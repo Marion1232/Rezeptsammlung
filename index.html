@@ -1857,6 +1857,13 @@ const GEN_TEMPLATES = [
   { de: 'Curry', en: 'curry', tag: 'Curry' },
   { de: 'Toast', en: 'toast', tag: 'schnell' },
 ];
+const GEN_SWEET_TEMPLATES = [
+  { de: 'Kompott', en: 'compote', tag: 'Nachtisch' },
+  { de: 'Muffins', en: 'muffins', tag: 'Backen' },
+  { de: 'Smoothie', en: 'smoothie', tag: 'Frühstück' },
+  { de: 'Pancakes', en: 'pancakes', tag: 'Frühstück' },
+];
+const GEN_SWEET_WORDS = new Set(['banane', 'bananen', 'apfel', 'äpfel', 'birne', 'birnen', 'erdbeere', 'erdbeeren', 'himbeere', 'himbeeren', 'brombeere', 'brombeeren', 'heidelbeere', 'heidelbeeren', 'blaubeere', 'blaubeeren', 'johannisbeere', 'johannisbeeren', 'kirsche', 'kirschen', 'pfirsich', 'pfirsiche', 'nektarine', 'nektarinen', 'pflaume', 'pflaumen', 'zwetschge', 'zwetschgen', 'rhabarber', 'mango', 'mangos', 'ananas', 'melone', 'wassermelone', 'honigmelone', 'trauben', 'quitte', 'quitten', 'aprikose', 'aprikosen', 'marille', 'marillen']);
 const GEN_STOPWORDS = new Set(['suppe', 'pfanne', 'auflauf', 'salat', 'curry', 'toast', 'gram', 'stück', 'prise', 'esslöffel', 'teelöffel', 'bund', 'dose', 'glas', 'packung', 'rezept', 'portion', 'portionen', 'oder', 'sowie', 'etwa', 'circa', 'optional', 'rest', 'restliche', 'groß', 'klein', 'mittel', 'frisch', 'gehackt', 'gewürfelt', 'geviertelt', 'geschnitten', 'scheibe', 'würfel', 'milliliter', 'liter', 'kilo', 'kilogramm', 'roß', 'rohe', 'etwas', 'beliebig', 'geschmack', 'wasser', 'garen', 'kalt', 'warm', 'stange', 'knolle', 'kopf', 'blatt', 'streifen', 'spritzer', 'handvoll', 'nach', 'beliebte', 'vegetarisch', 'vegan', 'nachtisch', 'hauptgericht', 'frühstück', 'backen', 'schnell', 'einfach', 'süß', 'herzhaft', 'dessert', 'kleinkind', 'winter', 'sommer', 'frühling', 'herbst', 'ofen', 'eigene', 'idee', 'mehl', 'zucker', 'salz', 'pfeffer', 'öl', 'öle', 'butter', 'milch', 'sahne', 'schmand', 'eier', 'eigelb', 'eiweiß', 'hefe', 'backpulver', 'vanillezucker', 'vanille', 'essig', 'brühe', 'fond', 'wein', 'weißwein', 'rotwein', 'zimt', 'honig', 'senf', 'ketchup', 'mayonnaise', 'stärke', 'grieß', 'nudelwasser']);
 
 function genStopBase(w) {
@@ -1885,8 +1892,9 @@ function generatedIdeas() {
   const cap = w => w.charAt(0).toUpperCase() + w.slice(1);
   const out = [];
   top.forEach((w, wi) => {
+    const tset = GEN_SWEET_WORDS.has(w) || GEN_SWEET_WORDS.has(genStopBase(w)) ? GEN_SWEET_TEMPLATES : GEN_TEMPLATES;
     for (let k = 0; k < 2; k++) {
-      const t = GEN_TEMPLATES[(wi * 2 + k) % GEN_TEMPLATES.length];
+      const t = tset[(wi * 2 + k) % tset.length];
       const title = `${cap(w)}-${t.de}`;
       if (WEB_IDEAS.some(i => i.title === title) || out.some(i => i.title === title)) continue;
       out.push({ title, q: `${w} ${t.de.toLowerCase()}`, en: `${w} ${t.en}`, tags: [t.tag, 'eigene Idee'] });
