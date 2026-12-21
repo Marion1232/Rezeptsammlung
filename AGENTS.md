@@ -38,6 +38,14 @@ Lies sie, bevor du Änderungen an `index.html` machst. Die Feature-Sicht für di
 - Einheiten-Wörterbuch `UNIT_WORDS` und `ING_RE` erkennen Mengen + Einheit + Name; vorhandene Schritt-Nummerierung wird übernommen.
 - Link-Import nutzt strukturierte Daten (JSON-LD) bevorzugt, sonst Proxys (`PROXIES`-Array) bzw. `fetchJinaText` als Textdienst-Fallback. Beides kann blockiert sein – dann ist Screenshot-Import der Weg.
 
+## 🧾 Formular & Ansichten (Stand: Dez. 2026)
+
+- **„Dazu passt“ im Formular:** Auswahl über Dropdown (`#related-select`) statt Chip-Reihe; gewählte Rezepte erscheinen als entfernbare Chips („✕“) in `renderRelatedChips()`. Bereits verlinkte Rezepte erscheinen beim Öffnen des Formulars und tauchen im Dropdown nicht doppelt auf. Die Verlinkung wirkt weiterhin beidseitig (`syncRelated`).
+- **„Dazu passt“ in der Rezeptansicht** (`relatedLinks`): nur 5 Links sichtbar, Rest per „+N mehr“ (gleiche `toggleTags`-Mechanik wie bei Tags).
+- **Tags-Regeln:** Formular – aktive (zugewiesene) Tags immer vollständig sichtbar (`renderTagChips`), Vorschläge ergänzen bis 5 gesamt, Rest eingeklappt. Rezeptansicht (`openDetail`) und Karten im Hauptmenü (`render()`): **alle** Tags sichtbar. Tag-Filterleiste Startseite (`renderTagBar`): „Alle“ + 5 Tags, Rest per „+N mehr“; der Zustand `tagBarExpanded` bleibt über Filter-Renderings hinweg erhalten, damit aktive Filter nicht einspringen.
+- **Foto-Import:** nur noch über die Startseite („📸 Foto-Import“, Modus `'new'`) und das Bearbeiten-Formular („📸 Text aus Bild ergänzen“, Modus `'append'`). Der frühere Button „📸 Ergänzen“ in der Rezeptansicht und der `'detail'`-Modus des OCR-Dialogs sind entfernt – nicht ohne ausdrücklichen Wunsch wieder einbauen.
+- **Zutaten-Zeile im Formular:** Grid `.ing-row` (Menge, Einheit, Name, ↑, ↓, ✕). Auf Mobil (≤ 640 px) schmalere Spalten per Media-Query – die Overrides müssen **hinter** der Basisregel stehen (siehe Falle 1), sonst greifen sie nicht.
+
 ## Bekannte Stolperfallen (mehrfach gebissen)
 
 1. **CSS-Spezifität:** `.hidden { display: none !important; }` ist global gehärtet, weil spätere `display: flex`-Regeln `.hidden` zweimal überstimmt haben (Lightbox- und Menü-Bug). Neue Regel mit `display:` immer gegen `.hidden` prüfen. Gleiches gilt für Media-Query-Overrides gleicher Spezifität: Steht die `@media`-Regel **vor** der Basisregel, gewinnt die Basisregel (bug bei `.ing-row`, PR #45/#46) – Overrides immer **nach** der Basisregel platzieren.
