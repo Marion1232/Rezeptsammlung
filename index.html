@@ -634,6 +634,8 @@ function render() {
   emptyMsg.classList.toggle('hidden', list.length > 0);
 }
 
+let tagBarExpanded = false;
+
 function renderTagBar() {
   tagBar.innerHTML = '';
   const mk = (label, value) => {
@@ -649,7 +651,15 @@ function renderTagBar() {
     tagBar.appendChild(b);
   };
   mk('Alle', '');
-  allTags().forEach(t => mk(t, t));
+  const tags = allTags();
+  (tagBarExpanded ? tags : tags.slice(0, 5)).forEach(t => mk(t, t));
+  if (tags.length > 5) {
+    const b = document.createElement('button');
+    b.className = 'badge';
+    b.textContent = tagBarExpanded ? 'weniger' : `+${tags.length - 5} mehr`;
+    b.onclick = () => { tagBarExpanded = !tagBarExpanded; render(); };
+    tagBar.appendChild(b);
+  }
 }
 
 function relatedIds(r) {
