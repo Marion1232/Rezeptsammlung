@@ -162,7 +162,7 @@
   .close-x { background: none; font-size: 1.5rem; padding: .35rem .7rem; }
   .field { margin-bottom: .9rem; }
   .field label { display: block; font-size: .85rem; color: var(--muted); margin-bottom: .3rem; }
-  .field input, .field textarea {
+  .field input, .field select, .field textarea {
     width: 100%;
     padding: .55rem .7rem;
     border: 1px solid var(--line);
@@ -394,8 +394,9 @@
         <datalist id="tag-suggestions"></datalist>
         <div id="tag-chips" class="badge-bar"></div>
       </div>
-      <div class="field"><label>Dazu passt (optional – eigene Rezepte anklicken zum Verlinken)</label>
-        <div id="related-chips" class="badge-bar"></div>
+      <div class="field"><label>Dazu passt (optional – Rezepte im Dropdown auswählen)</label>
+        <select id="related-select"></select>
+        <div id="related-chips" class="badge-bar" style="margin-top:.5rem;margin-bottom:0"></div>
       </div>
       <div class="field"><label>Hinzugefügt am (wenn du das Datum kennst – sonst frei lassen)</label>
         <input name="createdAt" type="date">
@@ -627,7 +628,7 @@ function render() {
     card.innerHTML = `${thumb ? `<img class="thumb" src="${thumb}" alt="">` : '<div class="thumb-ph">🍽️</div>'}
       <h3>${esc(r.title)}</h3>
       <div class="meta">${r.time ? `<span>⏱ ${r.time} min</span>` : ''}${r.servings ? `<span>🍽 ${r.servings} P.</span>` : ''}<span>🔁 ${cookLabel(r)}</span></div>
-      ${(r.tags || []).length ? `<div style="margin-top:.5rem">${tagChipsHtml(r.tags, 5, 'card-' + r.id)}</div>` : ''}`;
+      ${(r.tags || []).length ? `<div style="margin-top:.5rem">${tagChipsHtml(r.tags, (r.tags || []).length, 'card-' + r.id)}</div>` : ''}`;
     card.onclick = () => openDetail(r.id);
     grid.appendChild(card);
   });
@@ -1076,44 +1077,39 @@ let formRelated = [];
 
 function renderRelatedChips() {
   const box = document.getElementById('related-chips');
-  box.innerHTML = '';
+  const sel = document.getElementById('related-select');
   const others = recipes.filter(r => r.id !== form.dataset.id)
     .sort((a, b) => a.title.localeCompare(b.title, 'de'));
-  const active = others.filter(r => formRelated.includes(r.id));
-  const inactive = others.filter(r => !formRelated.includes(r.id));
-  const MAX_VISIBLE = 5;
-  const visibleInactive = inactive.slice(0, Math.max(0, MAX_VISIBLE - active.length));
-  const hidden = inactive.slice(Math.max(0, MAX_VISIBLE - active.length));
-  const mkBtn = (r) => {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'badge' + (formRelated.includes(r.id) ? ' active' : '');
-    b.textContent = r.title;
-    b.onclick = () => {
-      formRelated = formRelated.includes(r.id)
-        ? formRelated.filter(id => id !== r.id)
-        : [...formRelated, r.id];
-      renderRelatedChips();
-    };
-    return b;
+  sel.innerHTML = '';
+  const placeholder = document.createElement('option');
+  placeholder.value = '';
+  placeholder.textContent = others.length ? 'Rezept auswählen …' : 'Noch keine anderen Rezepte vorhanden';
+  sel.appendChild(placeholder);
+  others.filter(r => !formRelated.includes(r.id)).forEach(r => {
+    const o = document.createElement('option');
+    o.value = r.id;
+    o.textContent = r.title;
+    sel.appendChild(o);
+  });
+  sel.onchange = () => {
+    if (!sel.value) return;
+    formRelated = [...formRelated, sel.value];
+    renderRelatedChips();
   };
-  [...active, ...visibleInactive].forEach(r => box.appendChild(mkBtn(r)));
-  if (hidden.length) {
-    const hiddenBox = document.createElement('span');
-    hiddenBox.style.display = 'none';
-    hidden.forEach(r => hiddenBox.appendChild(mkBtn(r)));
-    box.appendChild(hiddenBox);
-    const toggle = document.createElement('button');
-    toggle.type = 'button';
-    toggle.className = 'tag-toggle';
-    toggle.textContent = `+${hidden.length} mehr`;
-    toggle.onclick = () => {
-      const isHidden = hiddenBox.style.display === 'none';
-      hiddenBox.style.display = isHidden ? 'inline' : 'none';
-      toggle.textContent = isHidden ? `${hidden.length} weniger` : `+${hidden.length} mehr`;
-    };
-    box.appendChild(toggle);
-  }
+  box.innerHTML = '';
+  formRelated.map(id => recipes.find(r => r.id === id)).filter(Boolean)
+    .forEach(r => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'badge active';
+      b.textContent = `${r.title} ✕`;
+      b.title = 'Verlinkung entfernen';
+      b.onclick = () => {
+        formRelated = formRelated.filter(id => id !== r.id);
+        renderRelatedChips();
+      };
+      box.appendChild(b);
+    });
 }
 
 function openForm(r) {

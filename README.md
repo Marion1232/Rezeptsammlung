@@ -8,7 +8,8 @@ Eine einzige HTML-Datei zum Verwalten eigener Rezepte – ohne Build, ohne Serve
 - **Tags statt Kategorien** – freie Tags mit Komma trennen (Vorschläge vorhanden), Filter über Tag-Chips (nur 5 sichtbar, Rest per „+N mehr")
 - **Rezeptbilder** – mehrere Fotos pro Rezept (bis 10), verkleinert gespeichert; Galerie in der Detailansicht (Klick = Vollbild), Vorschau in der Übersicht; ohne Foto erscheint ein Platzhalter-Bild, das beim Hinzufügen eines Fotos verschwindet
 - **Foto-Import ohne Bild-Übernahme** – der Text-Import per Screenshot hängt das Bild nicht als Rezeptfoto an; eigene Fotos fügst du im Formular hinzu
-- **Tags** – freie Tags, vorhandene Tags erscheinen im Formular als anklickbare Chips (aktive Tags immer sichtbar, Vorschläge eingeklappt)
+- **Tags** – freie Tags, vorhandene Tags erscheinen im Formular als anklickbare Chips (aktive Tags immer sichtbar, Vorschläge eingeklappt); auf Karten und in der Rezeptansicht sind alle Tags sichtbar
+- **Dazu passt** – im Formular per Dropdown-Auswahl: gewählte Rezepte erscheinen als entfernbare Chips, Verlinkungen gelten automatisch in beide Richtungen
 - **Mengen-Umrechnung** – Portionsangabe optional; ist sie gesetzt, rechnet die Detailansicht Mengen automatisch um
 - **📅 Wochenplan** – Mo–So mit Rezept und Portionen füllen, per Knopfdruck daraus eine Einkaufsliste bauen
 - **🛒 Einkaufsliste** – Rezepte mit Portionen zusammenfassen, gleiche Zutaten werden addiert; abhakbar und druckbar
