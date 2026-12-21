@@ -40,7 +40,7 @@ Lies sie, bevor du Änderungen an `index.html` machst. Die Feature-Sicht für di
 
 ## Bekannte Stolperfallen (mehrfach gebissen)
 
-1. **CSS-Spezifität:** `.hidden { display: none !important; }` ist global gehärtet, weil spätere `display: flex`-Regeln `.hidden` zweimal überstimmt haben (Lightbox- und Menü-Bug). Neue Regel mit `display:` immer gegen `.hidden` prüfen.
+1. **CSS-Spezifität:** `.hidden { display: none !important; }` ist global gehärtet, weil spätere `display: flex`-Regeln `.hidden` zweimal überstimmt haben (Lightbox- und Menü-Bug). Neue Regel mit `display:` immer gegen `.hidden` prüfen. Gleiches gilt für Media-Query-Overrides gleicher Spezifität: Steht die `@media`-Regel **vor** der Basisregel, gewinnt die Basisregel (bug bei `.ing-row`, PR #45/#46) – Overrides immer **nach** der Basisregel platzieren.
 2. **Mobile-Dialoge:** `#detail-dialog` und `#web-dialog` gehen bei max-width 640px auf Vollbild (`100dvh`). Aktions-Buttons in `.sugg`-Karten sind auf Mobil kompakt (`.sugg-actions` in der 640px-Media-Query) und brechen nicht um – die Reihe braucht nur ~250 px.
 3. **Zeit/Portionen sind optional** – keine Defaultwerte (30 min / 2 Portionen) setzen; Umrechnungen mit Factor-1-Guards. „Hinzugefügt am"-Datum ist editierbar, kein Auto-„heute" beim Import alter Rezepte.
 4. **Doppelte Definitionen beim Ausschneiden von Codeblöcken für Tests:** Funktionen wie `currentSeason` liegen zwischen anderen Markern – beim Extrahieren für Node-Simulationen auf Doppel-Vorkommen achten (Brace-Matching-Extraktor statt fester Zeilenzahlen verwenden).
