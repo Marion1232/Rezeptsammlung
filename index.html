@@ -690,7 +690,6 @@ function openDetail(id) {
       <div style="display:flex;gap:.4rem;flex-wrap:wrap">
         <button class="close-btn" onclick="detailDialog.close()">✕ Schließen</button>
         <button onclick="markCooked('${r.id}')">🍳 Gekocht!</button>
-        <button onclick="appendFromImage('${r.id}')">📸 Ergänzen</button>
         <button onclick="editRecipe('${r.id}')">Bearbeiten</button>
         <button class="btn-danger" onclick="deleteRecipe('${r.id}')">Löschen</button>
       </div>
@@ -1652,7 +1651,6 @@ const ocrStatus = document.getElementById('ocr-status');
 const ocrResult = document.getElementById('ocr-result');
 let ocrImageData = null;
 let ocrMode = 'new';
-let ocrDetailId = null;
 
 function openOcrDialog(mode) {
   ocrMode = mode;
@@ -1666,11 +1664,6 @@ function openOcrDialog(mode) {
 document.getElementById('btn-ocr').onclick = () => openOcrDialog('new');
 document.getElementById('btn-form-ocr').onclick = () => openOcrDialog('append');
 
-function appendFromImage(id) {
-  ocrDetailId = id;
-  detailDialog.close();
-  openOcrDialog('detail');
-}
 ocrDrop.onclick = () => ocrFile.click();
 ocrFile.onchange = () => { if (ocrFile.files[0]) runOcr(ocrFile.files[0]); ocrFile.value = ''; };
 ocrDrop.ondragover = e => { e.preventDefault(); ocrDrop.classList.add('drag'); };
@@ -1725,36 +1718,13 @@ function ocrLines(id) {
   return document.getElementById(id).value.split('\n').map(l => l.trim()).filter(Boolean);
 }
 
-function ocrTargetRecipe() {
-  return ocrMode === 'detail' ? recipes.find(x => x.id === ocrDetailId) : null;
-}
-
 document.getElementById('btn-append-ing').onclick = () => {
-  if (ocrMode === 'detail') {
-    const r = ocrTargetRecipe();
-    if (!r) return;
-    ocrLines('ocr-ingredients').map(toIngredient).filter(Boolean)
-      .forEach(ing => r.ingredients.push(ing));
-    save();
-    ocrDialog.close();
-    openDetail(r.id);
-    return;
-  }
   ocrLines('ocr-ingredients').map(toIngredient).filter(Boolean)
     .forEach(addIngRow);
   ocrDialog.close();
 };
 
 document.getElementById('btn-append-steps').onclick = () => {
-  if (ocrMode === 'detail') {
-    const r = ocrTargetRecipe();
-    if (!r) return;
-    ocrLines('ocr-steps').filter(plausibleStep).forEach(line => r.steps.push(line));
-    save();
-    ocrDialog.close();
-    openDetail(r.id);
-    return;
-  }
   const add = ocrLines('ocr-steps').filter(plausibleStep);
   if (add.length) {
     form.steps.value = (form.steps.value.trim() ? form.steps.value.replace(/\s+$/, '') + '\n' : '') + add.join('\n');
@@ -1767,15 +1737,6 @@ document.getElementById('btn-append-note').onclick = () => {
     document.getElementById('ocr-ingredients').value.trim(),
     document.getElementById('ocr-steps').value.trim(),
   ].filter(Boolean).join('\n\n');
-  if (ocrMode === 'detail') {
-    const r = ocrTargetRecipe();
-    if (!r || !txt) return;
-    r.note = (r.note ? r.note.replace(/\s+$/, '') + '\n' : '') + txt;
-    save();
-    ocrDialog.close();
-    openDetail(r.id);
-    return;
-  }
   if (txt) form.note.value = (form.note.value.trim() ? form.note.value.replace(/\s+$/, '') + '\n' : '') + txt;
   ocrDialog.close();
 };
