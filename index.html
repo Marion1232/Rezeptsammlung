@@ -1898,8 +1898,14 @@ async function chefkochCheck(q) {
     const slugs = [...new Set(
       [...text.matchAll(/chefkoch\.de\/rezepte\/\d+\/([a-z0-9-]+)\.html/gi)].map(m => m[1].toLowerCase())
     )];
-    const good = slugs.filter(s => terms.every(t => s.includes(t))).length;
-    if (good < 1) {
+    const good = slugs.filter(s => terms.every((t, i) => {
+      if (i === 0) {
+        const stem = genStopBase(t);
+        if (stem.length >= 5 && stem !== t && s.includes(stem)) return true;
+      }
+      return s.includes(t);
+    })).length;
+    if (good < 2 || good / slugs.length < 0.4) {
       cache[key] = { v: 'bad', t: Date.now() };
       try { localStorage.setItem('chefkoch-check-v1', JSON.stringify(cache)); } catch (e) { /* egal */ }
       return 'bad';
@@ -2059,7 +2065,7 @@ const GEN_SWEET_TEMPLATES = [
   { de: 'Pancakes', en: 'pancakes', tag: 'Frühstück' },
 ];
 const GEN_SWEET_WORDS = new Set(['banane', 'bananen', 'apfel', 'äpfel', 'birne', 'birnen', 'erdbeere', 'erdbeeren', 'himbeere', 'himbeeren', 'brombeere', 'brombeeren', 'heidelbeere', 'heidelbeeren', 'blaubeere', 'blaubeeren', 'johannisbeere', 'johannisbeeren', 'kirsche', 'kirschen', 'pfirsich', 'pfirsiche', 'nektarine', 'nektarinen', 'pflaume', 'pflaumen', 'zwetschge', 'zwetschgen', 'rhabarber', 'mango', 'mangos', 'ananas', 'melone', 'wassermelone', 'honigmelone', 'trauben', 'quitte', 'quitten', 'aprikose', 'aprikosen', 'marille', 'marillen']);
-const GEN_STOPWORDS = new Set(['suppe', 'pfanne', 'auflauf', 'salat', 'curry', 'toast', 'gram', 'stück', 'prise', 'esslöffel', 'teelöffel', 'bund', 'dose', 'glas', 'packung', 'rezept', 'portion', 'portionen', 'oder', 'sowie', 'etwa', 'circa', 'optional', 'rest', 'restliche', 'groß', 'klein', 'mittel', 'frisch', 'gehackt', 'gewürfelt', 'geviertelt', 'geschnitten', 'scheibe', 'würfel', 'milliliter', 'liter', 'kilo', 'kilogramm', 'roß', 'rohe', 'etwas', 'beliebig', 'geschmack', 'wasser', 'garen', 'kalt', 'warm', 'stange', 'knolle', 'kopf', 'blatt', 'streifen', 'spritzer', 'handvoll', 'nach', 'beliebte', 'vegetarisch', 'vegan', 'nachtisch', 'hauptgericht', 'frühstück', 'backen', 'schnell', 'einfach', 'süß', 'herzhaft', 'dessert', 'kleinkind', 'winter', 'sommer', 'frühling', 'herbst', 'ofen', 'eigene', 'idee', 'mehl', 'zucker', 'salz', 'pfeffer', 'öl', 'öle', 'butter', 'milch', 'sahne', 'schmand', 'eier', 'eigelb', 'eiweiß', 'hefe', 'backpulver', 'vanillezucker', 'vanille', 'essig', 'brühe', 'fond', 'wein', 'weißwein', 'rotwein', 'zimt', 'honig', 'senf', 'ketchup', 'mayonnaise', 'stärke', 'grieß', 'nudelwasser']);
+const GEN_STOPWORDS = new Set(['suppe', 'pfanne', 'auflauf', 'salat', 'curry', 'toast', 'gram', 'stück', 'prise', 'esslöffel', 'teelöffel', 'bund', 'dose', 'glas', 'packung', 'rezept', 'portion', 'portionen', 'oder', 'sowie', 'etwa', 'circa', 'optional', 'rest', 'restliche', 'groß', 'klein', 'mittel', 'frisch', 'gehackt', 'gewürfelt', 'geviertelt', 'geschnitten', 'scheibe', 'würfel', 'milliliter', 'liter', 'kilo', 'kilogramm', 'roß', 'rohe', 'etwas', 'beliebig', 'geschmack', 'wasser', 'garen', 'kalt', 'warm', 'stange', 'knolle', 'kopf', 'blatt', 'streifen', 'spritzer', 'handvoll', 'nach', 'beliebte', 'vegetarisch', 'vegan', 'nachtisch', 'hauptgericht', 'frühstück', 'backen', 'schnell', 'einfach', 'süß', 'herzhaft', 'dessert', 'kleinkind', 'winter', 'sommer', 'frühling', 'herbst', 'ofen', 'eigene', 'idee', 'mehl', 'zucker', 'salz', 'pfeffer', 'öl', 'öle', 'butter', 'milch', 'sahne', 'schmand', 'eier', 'eigelb', 'eiweiß', 'hefe', 'backpulver', 'vanillezucker', 'vanille', 'essig', 'brühe', 'fond', 'wein', 'weißwein', 'rotwein', 'zimt', 'honig', 'senf', 'ketchup', 'mayonnaise', 'stärke', 'grieß', 'nudelwasser', 'ohne']);
 
 function genStopBase(w) {
   return w.replace(/(en|er|es|e|n|s)$/, '');
@@ -2070,20 +2076,15 @@ function genIsStop(w) {
 }
 
 function generatedIdeas() {
-  const freq = {};
   const counts = {};
   recipes.forEach(r => {
-    (r.tags || []).forEach(t => String(t).toLowerCase().split(/[^a-zäöüß]+/).forEach(w => {
-      if (w.length >= 4 && !genIsStop(w)) freq[w] = (freq[w] || 0) + 3;
-    }));
     const words = new Set();
     r.ingredients.forEach(i => String(i.name).toLowerCase().split(/[^a-zäöüß]+/).forEach(w => {
       if (w.length >= 4 && !genIsStop(w)) words.add(w);
     }));
     words.forEach(w => { counts[w] = (counts[w] || 0) + 1; });
   });
-  Object.entries(counts).forEach(([w, n]) => { if (n >= 2) freq[w] = (freq[w] || 0) + n; });
-  const top = Object.entries(freq).sort((a, b) => b[1] - a[1]).slice(0, 8).map(e => e[0]);
+  const top = Object.entries(counts).filter(([, n]) => n >= 2).sort((a, b) => b[1] - a[1]).slice(0, 8).map(e => e[0]);
   const cap = w => w.charAt(0).toUpperCase() + w.slice(1);
   const out = [];
   top.forEach((w, wi) => {
@@ -2106,14 +2107,21 @@ function saveIdeaDayPicks(day, titles) {
   try { localStorage.setItem('web-ideas-picks-v1', JSON.stringify({ day, titles })); } catch (e) { /* egal */ }
 }
 
+let webIdeaBench = [];
+
 function dailyIdeas() {
   const day = todaySeed();
   const ratings = ideaRatings();
   const saved = ideaDayPicks();
   if (saved && saved.day === day && Array.isArray(saved.titles)) {
-    const pool = [...WEB_IDEAS, ...generatedIdeas()].filter(idea => ratings[idea.title] !== -1);
+    const pool = [...WEB_IDEAS, ...generatedIdeas()]
+      .filter(idea => ratings[idea.title] !== -1)
+      .filter(idea => !((idea.tags || []).includes('eigene Idee') && chefkochBad(idea.q)));
     const fixed = saved.titles.map(t => pool.find(i => i.title === t)).filter(Boolean);
-    if (fixed.length) return fixed;
+    if (fixed.length) {
+      webIdeaBench = pool.filter(i => !fixed.some(f => f.title === i.title));
+      return fixed;
+    }
   }
   const flavor = userFlavorWords();
   const season = currentSeason();
@@ -2152,6 +2160,7 @@ function dailyIdeas() {
   }
   recordIdeaPicks(picks);
   saveIdeaDayPicks(day, picks.map(p => p.title));
+  webIdeaBench = candidates.map(x => x.idea).filter(i => !picks.some(p => p.title === i.title));
   return picks;
 }
 
@@ -2160,7 +2169,10 @@ document.getElementById('btn-web-ideas').onclick = () => {
   const box = document.getElementById('web-list');
   const picks = dailyIdeas();
   box.innerHTML = '';
-  picks.forEach(idea => {
+  const shown = new Set();
+  const addCard = idea => {
+    shown.add(idea.title);
+    const idx = shown.size - 1;
     const matches = ideaMatches(idea, userFlavorWords());
     const div = document.createElement('div');
     div.className = 'sugg';
@@ -2179,7 +2191,7 @@ document.getElementById('btn-web-ideas').onclick = () => {
         img.onload = () => media.appendChild(img);
         img.src = u;
       });
-    }, picks.indexOf(idea) * 600);
+    }, idx * 600);
     const text = document.createElement('div');
     text.className = 'sugg-text';
     text.innerHTML = `<strong>${esc(idea.title)}</strong><div class="why">${matches.length ? 'passt zu: ' + esc(matches.join(', ')) : 'Idee für Abwechslung'}</div>`;
@@ -2221,11 +2233,27 @@ document.getElementById('btn-web-ideas').onclick = () => {
     if ((idea.tags || []).includes('eigene Idee')) {
       setTimeout(() => {
         chefkochCheck(idea.q).then(v => {
-          if (v === 'bad' && div.isConnected) div.remove();
+          if (v === 'bad' && div.isConnected) {
+            div.remove();
+            refill(idea.title);
+          }
         });
-      }, 1200 + picks.indexOf(idea) * 1500);
+      }, 1200 + idx * 1500);
     }
-  });
+  };
+  const refill = removedTitle => {
+    const ratings = ideaRatings();
+    const next = webIdeaBench.find(i => !shown.has(i.title) && ratings[i.title] !== -1
+      && !((i.tags || []).includes('eigene Idee') && chefkochBad(i.q)));
+    if (!next) return;
+    const saved = ideaDayPicks();
+    if (saved && saved.day === todaySeed() && Array.isArray(saved.titles)) {
+      saveIdeaDayPicks(saved.day, saved.titles.map(t => t === removedTitle ? next.title : t));
+    }
+    recordIdeaPicks([next]);
+    addCard(next);
+  };
+  picks.forEach(addCard);
   const likesView = document.getElementById('likes-list');
   const toggleBtn = document.getElementById('btn-likes-view');
   const showIdeasView = () => {
