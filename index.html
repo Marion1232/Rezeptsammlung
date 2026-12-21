@@ -373,7 +373,7 @@
   <div class="dialog-body">
     <div class="dialog-head">
       <h2 id="form-title">Neues Rezept</h2>
-      <button class="close-x" onclick="formDialog.close()">✕</button>
+      <button class="close-x" onclick="closeForm()">✕</button>
     </div>
     <form id="recipe-form">
       <div class="field"><label>Titel</label><input name="title" required></div>
@@ -766,6 +766,7 @@ function persistImgSuggest() {
 
 let formImgAttempt = 0;
 let formRecipe = null;
+let formReturnToDetail = null;
 let formSuggestDismissedSession = false;
 let formSuggestToken = 0;
 
@@ -939,8 +940,18 @@ function addIngRow(ing = { amount: '', unit: '', name: '' }) {
 function editRecipe(id) {
   const r = recipes.find(x => x.id === id);
   if (!r) return;
+  formReturnToDetail = id;
   detailDialog.close();
   openForm(r);
+}
+
+function closeForm() {
+  formDialog.close();
+  if (formReturnToDetail) {
+    const id = formReturnToDetail;
+    formReturnToDetail = null;
+    openDetail(id);
+  }
 }
 
 function renderImgPreview() {
@@ -1004,6 +1015,7 @@ function openForm(r) {
   ingList.innerHTML = '';
   pendingImages = [];
   formRecipe = r || null;
+  if (!r) formReturnToDetail = null;
   formRelated = r ? relatedIds(r) : [];
   formSuggestDismissedSession = false;
   formImgAttempt = 0;
@@ -1139,6 +1151,8 @@ form.addEventListener('submit', e => {
   }
   syncRelated(data.id, prevRelated, formRelated);
   save(); render(); formDialog.close();
+  formReturnToDetail = null;
+  openDetail(data.id);
 });
 
 document.getElementById('btn-new').onclick = () => openForm(null);
