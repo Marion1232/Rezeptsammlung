@@ -173,9 +173,11 @@
   .field textarea { resize: vertical; min-height: 70px; }
   .row { display: flex; gap: .75rem; flex-wrap: wrap; }
   .row .field { flex: 1; min-width: 120px; }
-  .ing-row { display: grid; grid-template-columns: 5rem 5rem 1fr 2rem; gap: .5rem; margin-bottom: .45rem; align-items: center; }
+  .ing-row { display: grid; grid-template-columns: 5rem 5rem 1fr 2rem 2rem 2rem; gap: .5rem; margin-bottom: .45rem; align-items: center; }
   .ing-row input { padding: .45rem .55rem; border: 1px solid var(--line); border-radius: 8px; font-size: .9rem; width: 100%; }
   .rm-ing { background: none; color: var(--muted); font-size: 1.1rem; padding: .1rem; }
+  .move-ing { background: none; color: var(--muted); font-size: .9rem; padding: .1rem; cursor: pointer; border: none; }
+  .move-ing:hover { color: var(--text); }
   .detail h2 { margin-bottom: .4rem; }
   .detail .meta { color: var(--muted); margin-bottom: 1.2rem; display: flex; gap: 1rem; flex-wrap: wrap; font-size: .9rem; }
   .detail h4 { margin: 1rem 0 .5rem; }
@@ -931,8 +933,18 @@ function addIngRow(ing = { amount: '', unit: '', name: '' }) {
     <input placeholder="Menge" value="${esc(ing.amount)}">
     <input placeholder="Einheit" value="${esc(ing.unit)}">
     <input placeholder="Zutat" value="${esc(ing.name)}">
+    <button type="button" class="move-ing move-up" title="Nach oben">↑</button>
+    <button type="button" class="move-ing move-down" title="Nach unten">↓</button>
     <button type="button" class="rm-ing">×</button>`;
   row.querySelector('.rm-ing').onclick = () => row.remove();
+  row.querySelector('.move-up').onclick = () => {
+    const prev = row.previousElementSibling;
+    if (prev) ingList.insertBefore(row, prev);
+  };
+  row.querySelector('.move-down').onclick = () => {
+    const next = row.nextElementSibling;
+    if (next) ingList.insertBefore(next, row);
+  };
   ingList.appendChild(row);
 }
 
