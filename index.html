@@ -677,8 +677,14 @@ function relatedLinks(r) {
     .map(id => recipes.find(x => x.id === id))
     .filter(Boolean);
   if (!links.length) return '';
-  return `<h4>🔗 Dazu passt</h4><div id="detail-related"><p>${links.map(x =>
-    `<a href="#" data-related="${esc(x.id)}">${esc(x.title)}</a>`).join('<br>')}</p></div>`;
+  const link = x => `<a href="#" data-related="${esc(x.id)}">${esc(x.title)}</a>`;
+  let html = links.slice(0, 5).map(link).join('<br>');
+  if (links.length > 5) {
+    const id = 'related-' + Math.random().toString(36).slice(2, 8);
+    html += `<span id="${id}" style="display:none"><br>${links.slice(5).map(link).join('<br>')}</span>`
+      + ` <button type="button" class="tag-toggle" onclick="toggleTags('${id}', this)">+${links.length - 5} mehr</button>`;
+  }
+  return `<h4>🔗 Dazu passt</h4><div id="detail-related"><p>${html}</p></div>`;
 }
 
 function openDetail(id) {
