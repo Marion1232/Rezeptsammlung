@@ -144,8 +144,6 @@
     .detail .dialog-head { flex-direction: column-reverse; align-items: stretch; gap: .5rem; }
     .detail .dialog-head > div { justify-content: flex-start; }
     #form-dialog .dialog-body { padding: 1rem; }
-    .ing-row { grid-template-columns: 3rem 4.2rem 1fr 1.6rem 1.6rem 1.6rem; gap: .3rem; }
-    .ing-row input { padding: .45rem .4rem; min-width: 0; }
   }
   .close-btn {
     background: var(--accent-dark); color: #fff; font-weight: 600;
@@ -181,6 +179,10 @@
   .rm-ing { background: none; color: var(--muted); font-size: 1.1rem; padding: .1rem; }
   .move-ing { background: none; color: var(--muted); font-size: .9rem; padding: .1rem; cursor: pointer; border: none; }
   .move-ing:hover { color: var(--text); }
+  @media (max-width: 640px) {
+    .ing-row { grid-template-columns: 3rem 4.2rem 1fr 1.6rem 1.6rem 1.6rem; gap: .3rem; }
+    .ing-row input { padding: .45rem .4rem; min-width: 0; }
+  }
   .detail h2 { margin-bottom: .4rem; }
   .detail .meta { color: var(--muted); margin-bottom: 1.2rem; display: flex; gap: 1rem; flex-wrap: wrap; font-size: .9rem; }
   .detail h4 { margin: 1rem 0 .5rem; }
