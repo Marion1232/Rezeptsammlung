@@ -1744,21 +1744,20 @@ document.addEventListener('click', e => { if (!e.target.closest('.menu')) closeM
 
 const WEB_IDEAS = [
   { title: 'Zucchini-Suppe', q: 'zucchini suppe', en: 'zucchini soup', tags: ['Suppe', 'vegetarisch'] },
-  { title: 'One-Pot-Pasta', q: 'one pot pasta', en: 'one pot pasta', tags: ['Pasta', 'schnell'] },
+  { title: 'One-Pot-Pasta', q: 'one pot pasta vegetarisch', en: 'one pot pasta', tags: ['Pasta', 'schnell', 'vegetarisch'] },
   { title: 'Ofengemüse mit Feta', q: 'ofengemüse feta', en: 'roasted vegetables feta', tags: ['Ofen', 'vegetarisch'] },
   { title: 'Linsen-Dal', q: 'linsen dal', en: 'lentil dal', tags: ['vegan', 'Hauptgericht'] },
   { title: 'Shakshuka', q: 'shakshuka', en: 'shakshuka', tags: ['Hauptgericht', 'schnell'] },
   { title: 'Buddha Bowl', q: 'buddha bowl', en: 'buddha bowl', tags: ['vegan', 'Salat'] },
-  { title: 'Kartoffelsuppe', q: 'kartoffelsuppe', en: 'potato soup', tags: ['Suppe', 'Kartoffel'] },
-  { title: 'Gnocchi-Pfanne', q: 'gnocchi pfanne', en: 'gnocchi', tags: ['schnell', 'Hauptgericht'] },
+  { title: 'Kartoffelsuppe', q: 'kartoffelsuppe vegetarisch', en: 'potato soup', tags: ['Suppe', 'Kartoffel', 'vegetarisch'] },
+  { title: 'Gnocchi-Pfanne', q: 'gnocchi pfanne vegetarisch', en: 'gnocchi', tags: ['schnell', 'Hauptgericht', 'vegetarisch'] },
   { title: 'Chili sin Carne', q: 'chili sin carne', en: 'chili sin carne', tags: ['vegan', 'Hauptgericht'] },
-  { title: 'Lachs aus dem Ofen', q: 'lachs ofen', en: 'salmon fillet oven', tags: ['Ofen', 'Hauptgericht'] },
+  { title: 'Kichererbsen-Curry', q: 'kichererbsen curry', en: 'chickpea curry', tags: ['Curry', 'vegan', 'Hauptgericht'] },
   { title: 'Ratatouille', q: 'ratatouille', en: 'ratatouille', tags: ['vegan', 'Ofen'] },
-  { title: 'Erbsensuppe', q: 'erbsensuppe', en: 'pea soup', tags: ['Suppe'] },
+  { title: 'Erbsensuppe', q: 'erbsensuppe vegetarisch', en: 'pea soup', tags: ['Suppe', 'vegetarisch'] },
   { title: 'Gemüse-Curry mit Kokosmilch', q: 'gemüse curry kokosmilch', en: 'vegetable curry', tags: ['Curry', 'vegan'] },
-  { title: 'Hähnchen-Curry', q: 'hähnchen curry', en: 'chicken curry', tags: ['Curry', 'Hauptgericht'] },
   { title: 'Käsespätzle', q: 'käsespätzle', en: 'cheese spaetzle', tags: ['Hauptgericht', 'vegetarisch'] },
-  { title: 'Gefüllte Paprika', q: 'gefüllte paprika', en: 'stuffed peppers', tags: ['Ofen', 'Hauptgericht'] },
+  { title: 'Gefüllte Paprika vegetarisch', q: 'gefüllte paprika vegetarisch', en: 'stuffed peppers', tags: ['Ofen', 'Hauptgericht', 'vegetarisch'] },
   { title: 'Tomaten-Mozzarella-Salat', q: 'tomate mozzarella salat', en: 'caprese salad', tags: ['Salat', 'schnell'] },
   { title: 'Bananenbrot', q: 'bananenbrot', en: 'banana bread', tags: ['Bananen', 'Backen'] },
   { title: 'Apfelkuchen vom Blech', q: 'apfelkuchen blech', en: 'apple cake', tags: ['Apfel', 'Backen'] },
@@ -1794,28 +1793,26 @@ const WEB_IDEAS = [
   { title: 'Frischer Linsensalat', q: 'linsensalat', en: 'lentil salad', tags: ['Salat', 'vegan'] },
   { title: 'Ofenkartoffeln mit Kräuterquark', q: 'ofenkartoffeln kräuterquark', en: 'baked potatoes', tags: ['Ofen', 'Kartoffel'] },
   { title: 'Spargel-Cremesuppe', q: 'spargel cremesuppe', en: 'asparagus soup', tags: ['Suppe'] },
-  { title: 'Hackbraten klassisch', q: 'hackbraten', en: 'meatloaf', tags: ['Hauptgericht', 'Ofen'] },
+  { title: 'Linsen-Hackbraten', q: 'linsen hackbraten vegetarisch', en: 'vegetarian lentil meatloaf', tags: ['Hauptgericht', 'vegetarisch', 'Ofen'] },
   { title: 'Gemüseküchlein', q: 'gemüseküchlein', en: 'vegetable fritters', tags: ['Baby', 'vegetarisch'] },
-  { title: 'Kohlrouladen', q: 'kohlrouladen', en: 'cabbage rolls', tags: ['Hauptgericht', 'Winter'] },
-  { title: 'Königsberger Klopse', q: 'königsberger klopse', en: 'meatballs caper sauce', tags: ['Hauptgericht'] },
-  { title: 'Sauerbraten', q: 'sauerbraten', en: 'sauerbraten', tags: ['Hauptgericht', 'Winter'] },
-  { title: 'Rinderrouladen', q: 'rinderrouladen', en: 'beef roulade', tags: ['Hauptgericht'] },
-  { title: 'Rindergulasch', q: 'rindergulasch', en: 'beef goulash', tags: ['Hauptgericht', 'Winter'] },
-  { title: 'Bohneneintopf', q: 'bohneneintopf', en: 'bean stew', tags: ['Hauptgericht', 'Winter'] },
-  { title: 'Linseneintopf', q: 'linseneintopf', en: 'lentil stew', tags: ['Hauptgericht', 'Winter', 'vegetarisch'] },
+  { title: 'Vegetarische Kohlrouladen', q: 'vegetarische kohlrouladen', en: 'vegetarian cabbage rolls', tags: ['Hauptgericht', 'Winter', 'vegetarisch'] },
+  { title: 'Rotkohl mit Kartoffelklößen', q: 'rotkohl klöße', en: 'red cabbage potato dumplings', tags: ['Hauptgericht', 'Winter', 'vegetarisch'] },
+  { title: 'Pilz-Gulasch', q: 'pilzgulasch', en: 'mushroom goulash', tags: ['Hauptgericht', 'Winter', 'vegetarisch'] },
+  { title: 'Bohneneintopf', q: 'bohneneintopf vegetarisch', en: 'bean stew', tags: ['Hauptgericht', 'Winter', 'vegetarisch'] },
+  { title: 'Linseneintopf', q: 'linseneintopf vegetarisch', en: 'lentil stew', tags: ['Hauptgericht', 'Winter', 'vegetarisch'] },
   { title: 'Kartoffelgulasch', q: 'kartoffelgulasch', en: 'potato goulash', tags: ['Hauptgericht', 'vegetarisch', 'Winter', 'Kartoffel'] },
-  { title: 'Spinat mit Nudeln', q: 'spinat nudeln', en: 'spinach noodles', tags: ['Hauptgericht', 'vegetarisch', 'schnell', 'Pasta'] },
+  { title: 'Spinat mit Nudeln', q: 'spinat nudeln vegetarisch', en: 'spinach noodles', tags: ['Hauptgericht', 'vegetarisch', 'schnell', 'Pasta'] },
   { title: 'Nudeln mit Tomatensoße', q: 'nudeln tomatensauce', en: 'pasta tomato sauce', tags: ['vegetarisch', 'schnell', 'Pasta'] },
-  { title: 'Spaghetti Carbonara', q: 'spaghetti carbonara', en: 'spaghetti carbonara', tags: ['Hauptgericht', 'schnell', 'Pasta'] },
-  { title: 'Spaghetti Bolognese', q: 'spaghetti bolognese', en: 'spaghetti bolognese', tags: ['Hauptgericht', 'Pasta'] },
+  { title: 'Pasta mit Pilz-Rahmssoße', q: 'pasta pilz rahmsauce', en: 'pasta mushroom cream sauce', tags: ['vegetarisch', 'schnell', 'Pasta'] },
+  { title: 'Linsen-Bolognese', q: 'linsen bolognese', en: 'lentil bolognese', tags: ['vegetarisch', 'Hauptgericht', 'Pasta'] },
   { title: 'Gebratener Reis mit Ei', q: 'gebratener reis ei', en: 'fried rice egg', tags: ['schnell', 'Hauptgericht'] },
-  { title: 'Pad Thai', q: 'pad thai', en: 'pad thai', tags: ['Hauptgericht', 'schnell'] },
-  { title: 'Schnitzel mit Pommes', q: 'schnitzel pommes', en: 'schnitzel fries', tags: ['Hauptgericht', 'Kleinkind'] },
-  { title: 'Fischstäbchen mit Kartoffelstampf', q: 'fischstäbchen kartoffelstampf', en: 'fish fingers mashed potatoes', tags: ['Hauptgericht', 'Kleinkind', 'Kartoffel'] },
-  { title: 'Thunfisch-Nudeln', q: 'thunfisch nudeln', en: 'tuna pasta', tags: ['schnell', 'Pasta'] },
+  { title: 'Thaicurry mit Tofu', q: 'thaicurry tofu', en: 'tofu curry', tags: ['Hauptgericht', 'vegan', 'schnell'] },
+  { title: 'Vegetarisches Schnitzel mit Pommes', q: 'vegetarisches schnitzel pommes', en: 'vegetarian schnitzel fries', tags: ['Hauptgericht', 'Kleinkind', 'vegetarisch'] },
+  { title: 'Panierter Camembert mit Kartoffelstampf', q: 'camembert kartoffelstampf', en: 'camembert mashed potatoes', tags: ['Hauptgericht', 'Kleinkind', 'Kartoffel', 'vegetarisch'] },
+  { title: 'Pesto-Nudeln', q: 'pesto nudeln', en: 'pesto pasta', tags: ['schnell', 'Pasta', 'vegetarisch'] },
   { title: 'Tortellini in Sahnesoße', q: 'tortellini sahnesauce', en: 'tortellini cream sauce', tags: ['vegetarisch', 'schnell', 'Pasta'] },
   { title: 'Pizza vom Blech', q: 'pizza blech', en: 'sheet pan pizza', tags: ['Backen', 'vegetarisch'] },
-  { title: 'Quiche Lorraine', q: 'quiche lorraine', en: 'quiche lorraine', tags: ['Backen', 'Hauptgericht'] },
+  { title: 'Pilz-Quiche', q: 'pilz quiche', en: 'mushroom quiche', tags: ['Backen', 'vegetarisch', 'Hauptgericht'] },
   { title: 'Gemüse-Quiche', q: 'gemüse quiche', en: 'vegetable quiche', tags: ['Backen', 'vegetarisch'] },
   { title: 'Linsensuppe', q: 'linsensuppe', en: 'lentil soup', tags: ['Suppe', 'vegetarisch', 'Winter'] },
   { title: 'Tomatensuppe', q: 'tomatensuppe', en: 'tomato soup', tags: ['Suppe', 'vegetarisch', 'Sommer'] },
@@ -1843,6 +1840,9 @@ const WEB_IDEAS = [
   { title: 'Brownie', q: 'brownie', en: 'brownie', tags: ['Backen', 'Nachtisch'] },
   { title: 'Cookies', q: 'cookies backen', en: 'chocolate chip cookies', tags: ['Backen', 'Nachtisch'] },
   { title: 'Grilled Cheese Sandwich', q: 'grilled cheese', en: 'grilled cheese sandwich', tags: ['Frühstück', 'schnell', 'vegetarisch'] },
+  { title: 'Falafel mit Salat', q: 'falafel salat', en: 'falafel salad', tags: ['vegan', 'Hauptgericht', 'Salat'] },
+  { title: 'Tofu-Rührei', q: 'tofu rührei', en: 'tofu scramble', tags: ['Frühstück', 'vegetarisch', 'schnell'] },
+  { title: 'Polenta mit Pilzen', q: 'polenta pilze', en: 'polenta mushrooms', tags: ['vegetarisch', 'Hauptgericht'] },
 ];
 
 function todaySeed() {
@@ -1908,6 +1908,17 @@ function ideaLikes() {
 
 function saveIdeaLikes(list) {
   try { localStorage.setItem('web-ideas-likes-v1', JSON.stringify(list)); } catch (e) { /* egal */ }
+}
+
+function likedIdeaWords() {
+  const set = new Set();
+  const liked = new Set(ideaLikes());
+  WEB_IDEAS.forEach(idea => {
+    if (!liked.has(idea.title)) return;
+    (idea.tags || []).forEach(t => set.add(t.toLowerCase()));
+    idea.q.split(/\s+/).forEach(w => { if (w.length >= 4) set.add(w.toLowerCase()); });
+  });
+  return set;
 }
 
 function chefkochSearchUrl(q) {
@@ -2060,10 +2071,11 @@ function dailyIdeas() {
     if (fixed.length && fixed.length === saved.titles.length) return fixed;
   }
   const flavor = userFlavorWords();
+  const likedWords = likedIdeaWords();
   const season = currentSeason();
   const scored = WEB_IDEAS
     .filter(idea => ratings[idea.title] !== -1)
-    .map(idea => ({ idea, score: ideaMatches(idea, flavor).length + ((idea.tags || []).some(t => t.toLowerCase() === season) ? 2 : 0) }))
+    .map(idea => ({ idea, score: ideaMatches(idea, flavor).length + ideaMatches(idea, likedWords).length + ((idea.tags || []).some(t => t.toLowerCase() === season) ? 2 : 0) }))
     .sort((a, b) => b.score - a.score);
   const hist = ideaHistory();
   const daysSince = idea => (typeof hist[idea.title] === 'number' ? day - hist[idea.title] : 999);
