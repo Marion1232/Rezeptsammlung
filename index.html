@@ -712,7 +712,7 @@ function openDetail(id) {
     </div>
     ${renderDetailImages(r)}
     ${r.sourceUrl ? `<p style="margin:0 0 1rem"><a href="${esc(r.sourceUrl)}" target="_blank" rel="noopener" style="color:var(--accent-dark)">🔗 Originalrezept öffnen</a></p>` : ''}
-    <div class="meta">${r.createdAt ? `<span>📅 ${formatDate(r.createdAt)}</span>` : ''}${r.time ? `<span>⏱ ${r.time} min</span>` : ''}${r.servings ? `<span>🍽 ${r.servings} Portionen (Original)</span>` : ''}${tagChipsHtml(r.tags, 5, 'detail-' + r.id)}<span>🔁 ${cookLabel(r)}</span></div>
+    <div class="meta">${r.createdAt ? `<span>📅 ${formatDate(r.createdAt)}</span>` : ''}${r.time ? `<span>⏱ ${r.time} min</span>` : ''}${r.servings ? `<span>🍽 ${r.servings} Portionen (Original)</span>` : ''}${tagChipsHtml(r.tags, (r.tags || []).length, 'detail-' + r.id)}<span>🔁 ${cookLabel(r)}</span></div>
     <h4>Zutaten</h4>
     ${r.servings ? `<div class="scale-box">
       <label for="detail-servings" style="font-size:.9rem">Portionen:</label>
@@ -1036,9 +1036,8 @@ function renderTagChips() {
   const active = all.filter(t => current.includes(t));
   const inactive = all.filter(t => !current.includes(t));
   const MAX_VISIBLE = 5;
-  const visibleActive = active.slice(0, MAX_VISIBLE);
-  const visibleInactive = inactive.slice(0, Math.max(0, MAX_VISIBLE - visibleActive.length));
-  const hidden = [...active.slice(MAX_VISIBLE), ...inactive.slice(Math.max(0, MAX_VISIBLE - visibleActive.length))];
+  const visibleInactive = inactive.slice(0, Math.max(0, MAX_VISIBLE - active.length));
+  const hidden = inactive.slice(Math.max(0, MAX_VISIBLE - active.length));
   box.innerHTML = '';
   const mkBtn = (t) => {
     const b = document.createElement('button');
@@ -1053,7 +1052,7 @@ function renderTagChips() {
     };
     return b;
   };
-  [...visibleActive, ...visibleInactive].forEach(t => box.appendChild(mkBtn(t)));
+  [...active, ...visibleInactive].forEach(t => box.appendChild(mkBtn(t)));
   if (hidden.length) {
     const hiddenBox = document.createElement('span');
     hiddenBox.id = 'form-tag-chips-hidden';
@@ -1078,21 +1077,43 @@ let formRelated = [];
 function renderRelatedChips() {
   const box = document.getElementById('related-chips');
   box.innerHTML = '';
-  recipes.filter(r => r.id !== form.dataset.id)
-    .sort((a, b) => a.title.localeCompare(b.title, 'de'))
-    .forEach(r => {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'badge' + (formRelated.includes(r.id) ? ' active' : '');
-      b.textContent = r.title;
-      b.onclick = () => {
-        formRelated = formRelated.includes(r.id)
-          ? formRelated.filter(id => id !== r.id)
-          : [...formRelated, r.id];
-        renderRelatedChips();
-      };
-      box.appendChild(b);
-    });
+  const others = recipes.filter(r => r.id !== form.dataset.id)
+    .sort((a, b) => a.title.localeCompare(b.title, 'de'));
+  const active = others.filter(r => formRelated.includes(r.id));
+  const inactive = others.filter(r => !formRelated.includes(r.id));
+  const MAX_VISIBLE = 5;
+  const visibleInactive = inactive.slice(0, Math.max(0, MAX_VISIBLE - active.length));
+  const hidden = inactive.slice(Math.max(0, MAX_VISIBLE - active.length));
+  const mkBtn = (r) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'badge' + (formRelated.includes(r.id) ? ' active' : '');
+    b.textContent = r.title;
+    b.onclick = () => {
+      formRelated = formRelated.includes(r.id)
+        ? formRelated.filter(id => id !== r.id)
+        : [...formRelated, r.id];
+      renderRelatedChips();
+    };
+    return b;
+  };
+  [...active, ...visibleInactive].forEach(r => box.appendChild(mkBtn(r)));
+  if (hidden.length) {
+    const hiddenBox = document.createElement('span');
+    hiddenBox.style.display = 'none';
+    hidden.forEach(r => hiddenBox.appendChild(mkBtn(r)));
+    box.appendChild(hiddenBox);
+    const toggle = document.createElement('button');
+    toggle.type = 'button';
+    toggle.className = 'tag-toggle';
+    toggle.textContent = `+${hidden.length} mehr`;
+    toggle.onclick = () => {
+      const isHidden = hiddenBox.style.display === 'none';
+      hiddenBox.style.display = isHidden ? 'inline' : 'none';
+      toggle.textContent = isHidden ? `${hidden.length} weniger` : `+${hidden.length} mehr`;
+    };
+    box.appendChild(toggle);
+  }
 }
 
 function openForm(r) {
