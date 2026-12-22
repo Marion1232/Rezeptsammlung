@@ -250,6 +250,12 @@
     font-size: .8rem;
     color: var(--ink);
   }
+  .tagchip-btn {
+    border: none;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .tagchip-btn:hover { background: #e3d9c7; }
   .tag-toggle {
     display: inline-block;
     background: none;
@@ -568,14 +574,17 @@ function allTags() {
   return [...new Set(recipes.flatMap(r => r.tags || []))].sort((a, b) => a.localeCompare(b, 'de'));
 }
 
-function tagChipsHtml(tags, maxVisible = 5, idPrefix = 'tag') {
+function tagChipsHtml(tags, maxVisible = 5, idPrefix = 'tag', clickable = false) {
   if (!tags || !tags.length) return '';
+  const chip = t => clickable
+    ? `<button type="button" class="tagchip tagchip-btn" data-tag="${esc(t)}">${esc(t)}</button>`
+    : `<span class="tagchip">${esc(t)}</span>`;
   const visible = tags.slice(0, maxVisible);
   const hidden = tags.slice(maxVisible);
   const id = idPrefix + '-' + Math.random().toString(36).slice(2, 8);
-  let html = visible.map(t => `<span class="tagchip">${esc(t)}</span>`).join(' ');
+  let html = visible.map(chip).join(' ');
   if (hidden.length) {
-    html += ` <span class="hidden-tags" id="${id}" style="display:none">${hidden.map(t => `<span class="tagchip">${esc(t)}</span>`).join(' ')}</span>`;
+    html += ` <span class="hidden-tags" id="${id}" style="display:none">${hidden.map(chip).join(' ')}</span>`;
     html += ` <button type="button" class="tag-toggle" onclick="toggleTags('${id}', this)">+${hidden.length} mehr</button>`;
   }
   return html;
@@ -712,7 +721,7 @@ function openDetail(id) {
     </div>
     ${renderDetailImages(r)}
     ${r.sourceUrl ? `<p style="margin:0 0 1rem"><a href="${esc(r.sourceUrl)}" target="_blank" rel="noopener" style="color:var(--accent-dark)">🔗 Originalrezept öffnen</a></p>` : ''}
-    <div class="meta">${r.createdAt ? `<span>📅 ${formatDate(r.createdAt)}</span>` : ''}${r.time ? `<span>⏱ ${r.time} min</span>` : ''}${r.servings ? `<span>🍽 ${r.servings} Portionen (Original)</span>` : ''}${tagChipsHtml(r.tags, (r.tags || []).length, 'detail-' + r.id)}<span>🔁 ${cookLabel(r)}</span></div>
+    <div class="meta">${r.createdAt ? `<span>📅 ${formatDate(r.createdAt)}</span>` : ''}${r.time ? `<span>⏱ ${r.time} min</span>` : ''}${r.servings ? `<span>🍽 ${r.servings} Portionen (Original)</span>` : ''}${tagChipsHtml(r.tags, (r.tags || []).length, 'detail-' + r.id, true)}<span>🔁 ${cookLabel(r)}</span></div>
     <h4>Zutaten</h4>
     ${r.servings ? `<div class="scale-box">
       <label for="detail-servings" style="font-size:.9rem">Portionen:</label>
@@ -726,6 +735,15 @@ function openDetail(id) {
     ${relatedLinks(r)}`;
   document.querySelectorAll('#detail-related a[data-related]').forEach(a => {
     a.onclick = e => { e.preventDefault(); openDetail(a.dataset.related); };
+  });
+  document.querySelectorAll('#detail-body .tagchip-btn').forEach(b => {
+    b.onclick = () => {
+      activeTags.clear();
+      activeTags.add(b.dataset.tag);
+      detailDialog.close();
+      render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
   });
   const ds = document.getElementById('detail-servings');
   if (ds) ds.oninput = e => {
@@ -854,6 +872,8 @@ function renderImgPreview() {
   });
 }
 
+let tagChipsExpanded = false;
+
 function renderTagChips() {
   const box = document.getElementById('tag-chips');
   const current = form.tags.value.split(',').map(s => s.trim()).filter(Boolean);
@@ -881,17 +901,16 @@ function renderTagChips() {
   if (hidden.length) {
     const hiddenBox = document.createElement('span');
     hiddenBox.id = 'form-tag-chips-hidden';
-    hiddenBox.style.display = 'none';
+    hiddenBox.style.display = tagChipsExpanded ? 'inline' : 'none';
     hidden.forEach(t => hiddenBox.appendChild(mkBtn(t)));
     box.appendChild(hiddenBox);
     const toggle = document.createElement('button');
     toggle.type = 'button';
     toggle.className = 'tag-toggle';
-    toggle.textContent = `+${hidden.length} mehr`;
+    toggle.textContent = tagChipsExpanded ? `${hidden.length} weniger` : `+${hidden.length} mehr`;
     toggle.onclick = () => {
-      const isHidden = hiddenBox.style.display === 'none';
-      hiddenBox.style.display = isHidden ? 'inline' : 'none';
-      toggle.textContent = isHidden ? `${hidden.length} weniger` : `+${hidden.length} mehr`;
+      tagChipsExpanded = !tagChipsExpanded;
+      renderTagChips();
     };
     box.appendChild(toggle);
   }
