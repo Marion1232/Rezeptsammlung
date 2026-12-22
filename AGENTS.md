@@ -35,7 +35,8 @@ Lies sie, bevor du Änderungen an `index.html` machst. Die Feature-Sicht für di
 
 - Zwei Badge-Buttons in eigener Leiste (`#catbar`, `renderCatBar()`) **direkt über der Tag-Filterleiste** auf der Startseite filtern die Rezepte; Klick aktiviert, erneuter Klick löst. Zustand in `activeCategory` ('' | 'suess' | 'herzhaft'), „✕ Filter löschen“ setzt mit zurück.
 - **Kategorie rein manuell (Marions Entscheidung, Dez. 2026):** Tags haben KEINEN Einfluss mehr auf die Kategorie – keine automatische Tag-Erkennung mehr (`SWEET_TAG_WORDS`/`SAVORY_TAG_WORDS`/`normTag`/`tagMatches` entfernt, wegen Fehlern wie „Süßkartoffel“ → Süß). Einzige Quelle: der Schalter im Rezept-Formular (`form.category`) speichert `category: 'suess'|'herzhaft'` am Rezept; leer = keine Kategorie (Rezept nur in „Alle“). `recipeCategory(r)` liest nur noch `r.category`.
-- Bestehende Rezepte ohne gesetzten Schalter erscheinen in keiner Kategorie, bis Marion sie per „Bearbeiten“ zuordnet.
+- **Einmal-Migration (`migrateCategories`, Key `rezeptesammlung.kategorien-migration.v1`):** beim ersten Laden nach dem Update werden die alten Tag-Regeln (Listen `CAT_SWEET_WORDS`/`CAT_SAVORY_WORDS` + `catTagMatch` mit exakt/Endungs-Match) einmalig in `r.category` gespeichert (Key `done`), danach nie wieder – ab dann zählt nur der Schalter. Manuell gesetzte Kategorien werden nicht überschrieben.
+- Bestehende Rezepte ohne Kategorie erscheinen in keiner Kategorie, bis Marion sie per „Bearbeiten“ zuordnet.
 
 ## 👨‍🍳 Kochansicht
 
