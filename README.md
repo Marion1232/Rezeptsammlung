@@ -5,7 +5,7 @@ Eine einzige HTML-Datei zum Verwalten eigener Rezepte – ohne Build, ohne Serve
 ## Features
 
 - **Rezepte anlegen, bearbeiten, löschen** – Zutaten, Schritte, Zeit, Portionen, optionales Foto
-- **🍰 Süß / 🍽️ Herzhaft** – zwei Buttons direkt über der Tag-Filterleiste filtern die Rezepte nach Kategorie; die Zuordnung passiert automatisch über die Tags (z. B. „Nachtisch“, „Dessert“ oder „Kuchen“ → Süß; „Hauptgericht“, „Suppe“, „Auflauf“ → Herzhaft). Ein Rezept ohne passenden Tag erscheint nur in der Gesamtliste – zum Einordnen einfach einen der Tags vergeben
+- **🍰 Süß / 🍽️ Herzhaft** – zwei Buttons direkt über der Tag-Filterleiste filtern die Rezepte nach Kategorie; die Zuordnung passiert automatisch über die Tags (z. B. „Nachtisch“, „Dessert“ oder „Kuchen“ → Süß; „Hauptgericht“, „Suppe“, „Auflauf“ → Herzhaft). Im Rezept-Formular kannst du die Kategorie auch von Hand festlegen (dann gilt sie vor der Tag-Erkennung); ein Rezept ohne passenden Tag bzw. ohne manuelle Auswahl erscheint nur in der Gesamtliste
 - **Tags statt Kategorien** – freie Tags mit Komma trennen (Vorschläge vorhanden), Filter über Tag-Chips (nur 5 sichtbar, Rest per „+N mehr"); aktiver Filter (Tags/Suche) wird mit Trefferzahl über der Liste angezeigt und per „✕ Filter löschen" zurückgesetzt
 - **Rezeptbilder** – mehrere Fotos pro Rezept (bis 10), verkleinert gespeichert; Galerie in der Detailansicht (Klick = Vollbild), Vorschau in der Übersicht; ohne Foto erscheint ein Platzhalter-Bild, das beim Hinzufügen eines Fotos verschwindet
 - **Foto-Import ohne Bild-Übernahme** – der Text-Import per Screenshot hängt das Bild nicht als Rezeptfoto an; eigene Fotos fügst du im Formular hinzu
