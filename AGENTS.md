@@ -33,7 +33,7 @@ Lies sie, bevor du Änderungen an `index.html` machst. Die Feature-Sicht für di
 
 ## 👨‍🍳 Kochansicht
 
-- Button „👨‍🍳 Kochansicht“ im Rezept-Detail öffnet ein Vollbild-Overlay (`#cook-view`, KEIN `<dialog>` – das läge über dem Dialog im Top-Layer; deshalb schließt `openCookView` den Detail-Dialog). „✕ Fertig“ zurück zur App.
+- Button „👨‍🍳 Kochansicht“ im Rezept-Detail öffnet ein Vollbild-Overlay (`#cook-view`, KEIN `<dialog>` – das läge über dem Dialog im Top-Layer; deshalb schließt `openCookView` den Detail-Dialog). „✕ Schließen“ zurück zur App.
 - Zutaten als Liste (Original-Mengen, keine Skalierung), Zubereitungsschritte als große abhakbare Zeilen (Checkbox + Durchstreichen). Häkchen bleiben pro Rezept im `localStorage` (`COOK_KEY`) gespeichert; „🔄 Zurücksetzen“ (Reset-Button im Kopf, `#cook-reset`) löscht alle Häkchen des Rezepts und rendert neu (ruft `openCookView` erneut auf).
 - Bildschirm-Wachhalten über die **Wake Lock API** (`navigator.wakeLock.request('screen')`) in `keepScreenAwake()`; nach Tab-Wechsel wird sie über `visibilitychange` neu angefordert. Browser ohne Wake Lock (z. B. älteres iOS-Safari) ignorieren das still – Feature funktioniert trotzdem.
 
