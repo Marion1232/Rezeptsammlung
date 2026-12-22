@@ -871,9 +871,13 @@ async function renderFormImgSuggest() {
   const box = formSuggestBox();
   if (!box || !formDialog.open) return;
   const title = form.title.value.trim();
-  if (pendingImages.length || title.length < 3 || isSuggestDismissed()) {
+  if (pendingImages.length || title.length < 3) {
     box.classList.add('hidden');
     box.innerHTML = '';
+    return;
+  }
+  if (isSuggestDismissed()) {
+    renderImgSuggestOff();
     return;
   }
   const myToken = ++formSuggestToken;
