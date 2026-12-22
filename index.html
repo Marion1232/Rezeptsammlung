@@ -585,6 +585,7 @@ function load() {
   const saved = localStorage.getItem(STORAGE_KEY);
   recipes = saved ? JSON.parse(saved) : [];
   recipes.forEach(migrateRecipe);
+  migrateCategories();
 }
 function migrateRecipe(r) {
   if (r.category && !r.tags) { r.tags = [r.category]; delete r.category; }
@@ -592,6 +593,32 @@ function migrateRecipe(r) {
   if (!Array.isArray(r.related)) r.related = [];
   if (r.image && !(Array.isArray(r.images) && r.images.length)) r.images = [r.image];
   if (!Array.isArray(r.images)) r.images = [];
+}
+
+const CAT_MIGRATION_KEY = 'rezeptesammlung.kategorien-migration.v1';
+const CAT_SWEET_WORDS = ['nachtisch', 'dessert', 'suess', 'suessspeise', 'susspeise', 'kuchen', 'nachspeise', 'muffin', 'muffins', 'kekse', 'plaetzchen', 'torte', 'torten', 'gebaeck', 'pudding', 'strudel', 'kaesekuchen', 'kompott'];
+const CAT_SAVORY_WORDS = ['hauptgericht', 'hauptspeise', 'herzhaft', 'mittagessen', 'abendessen', 'auflauf', 'eintopf', 'suppe', 'salat', 'nudeln', 'pasta', 'fruehstueck', 'brotzeit', 'quiche', 'pfannkuchen', 'wrap', 'bowl', 'curry', 'gemuese', 'kartoffeln', 'reis', 'kochen', 'dip'];
+
+function catNorm(t) {
+  return String(t).toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss');
+}
+function catTagMatch(tag, words) {
+  const t = catNorm(tag);
+  return words.some(w => t === w || t.endsWith(w));
+}
+
+function migrateCategories() {
+  try {
+    if (localStorage.getItem(CAT_MIGRATION_KEY)) return;
+    recipes.forEach(r => {
+      if (r.category === 'suess' || r.category === 'herzhaft') return;
+      const tags = r.tags || [];
+      if (tags.some(t => catTagMatch(t, CAT_SWEET_WORDS))) r.category = 'suess';
+      else if (tags.some(t => catTagMatch(t, CAT_SAVORY_WORDS))) r.category = 'herzhaft';
+    });
+    localStorage.setItem(CAT_MIGRATION_KEY, 'done');
+    save();
+  } catch (e) { /* egal */ }
 }
 function save() {
   try {
