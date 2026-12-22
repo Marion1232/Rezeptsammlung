@@ -14,6 +14,7 @@ Eine einzige HTML-Datei zum Verwalten eigener Rezepte – ohne Build, ohne Serve
 - **📅 Wochenplan** – Mo–So mit Rezept und Portionen füllen, per Knopfdruck daraus eine Einkaufsliste bauen
 - **🛒 Einkaufsliste** – Rezepte mit Portionen zusammenfassen, gleiche Zutaten werden addiert; abhakbar und druckbar
 - **Rezept per Foto/Screenshot hinzufügen** – Bild reinziehen oder Strg+V; Texterkennung (OCR, Deutsch) läuft direkt im Browser. Zeilen werden bereinigt und auf Plausibilität geprüft; ist die Erkennung insgesamt zu unsicher (z. B. dunkle, gestylte Rezeptkarten), bleiben die Felder leer statt Müll einzutragen
+- **👨‍🍳 Kochansicht** – Button im Rezept: blendet alles Unwichtige aus und zeigt Zutaten plus Zubereitung in großen Schritten zum Abhaken (Häkchen bleiben gespeichert, per „🔄 Zurücksetzen“ wieder löschen); der Bildschirm geht beim Kochen nicht mehr aus (sofern der Browser das unterstützt)
 - **Koch-Zähler & Vorschläge** – „🍳 Gekocht!"-Button zählt mit; „💡 Vorschläge" zeigt, was lange nicht mehr gekocht wurde
 - **🌍 Web-Ideen (täglich)** – täglich wechselnde Rezept-Ideen aus einem eingebauten Katalog, passend zu Tags und Zutaten der eigenen Rezepte; „Rezepte finden" öffnet die Suche auf Chefkoch (frei zugänglich), dazu ein Google-Link
 - **✍️ Eigene Ideen** – in der Merkliste selbst Rezept-Ideen eintragen („+ Eigene Idee“), mit einem Klick als Rezept anlegen
