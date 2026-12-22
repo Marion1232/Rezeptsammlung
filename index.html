@@ -118,11 +118,6 @@
     border: 1px dashed #d8cdbb;
   }
   .img-ph span { font-size: .75rem; }
-  .img-suggest { margin: -0.4rem 0 1rem; padding: .7rem .8rem; background: #f8f4ec; border: 1px dashed #d8cdbb; border-radius: 10px; }
-  .img-suggest-status { color: var(--muted); font-size: .9rem; }
-  .img-suggest-head { font-size: .85rem; color: var(--muted); margin-bottom: .45rem; }
-  .img-suggest-body { display: flex; gap: .7rem; align-items: center; flex-wrap: wrap; }
-  .img-suggest-body img { width: 140px; height: 100px; object-fit: cover; border-radius: 8px; }
   .card h3 { margin-bottom: .35rem; font-size: 1.05rem; }
   .card .meta { color: var(--muted); font-size: .85rem; display: flex; gap: .75rem; flex-wrap: wrap; }
   .empty { color: var(--muted); text-align: center; padding: 3rem 0; }
@@ -413,7 +408,6 @@
       <div class="field"><label>Fotos (optional – mehrere möglich, werden verkleinert gespeichert)</label>
         <input name="image" type="file" accept="image/*" multiple>
         <div id="img-preview" style="margin-top:.5rem"></div>
-        <div id="form-img-suggest" class="img-suggest hidden" style="margin-top:.5rem"></div>
       </div>
       <div class="field"><label>Zutaten</label>
         <div id="ing-list"></div>
@@ -742,194 +736,9 @@ function openDetail(id) {
   if (!detailDialog.open) detailDialog.showModal();
 }
 
-function cleanSearchTitle(t) {
-  return String(t).replace(/\(.*?\)/g, ' ').replace(/[^\wäöüßÄÖÜ ]/g, ' ').replace(/\s+/g, ' ').trim();
-}
-
-const FOOD_WORDS = new Set([
-  'pancake', 'pfannkuchen', 'eierkuchen', 'crepe', 'crêpe', 'waffle', 'waffel', 'muffin', 'cookie', 'keks',
-  'kuchen', 'cake', 'torte', 'pie', 'tarte', 'quiche', 'brownie', 'dessert', 'nachtisch', 'pudding',
-  'suppe', 'soup', 'eintopf', 'stew', 'ragout', 'curry', 'salat', 'salad', 'bowl',
-  'pasta', 'nudeln', 'spaghetti', 'lasagne', 'lasagna', 'risotto', 'paella', 'pizza', 'focaccia',
-  'brot', 'bread', 'brötchen', 'baguette', 'toast', 'sandwich', 'wrap', 'bagel', 'pretzel', 'brezel',
-  'auflauf', 'gratin', 'casserole', 'pfannkuchen', 'frittata', 'omelett', 'omelette', 'rührei', 'scramble',
-  'burger', 'frikadelle', 'bulette', 'klops', 'meatball', 'schnitzel', 'steak', 'braten', 'roast',
-  'dumpling', 'knödel', 'klöße', 'manti', 'börek', 'falafel', 'hummus', 'dip', 'sauce', 'soße', 'pesto',
-  'smoothie', 'shake', 'porridge', 'oatmeal', 'müsli', 'granola', 'joghurt', 'yogurt', 'quark',
-  'soup', 'chili', 'gulasch', 'goulash', 'bouillabaisse', 'ratschoulli', 'ratatouille', 'salsa', 'guacamole',
-  'sushi', 'ramen', 'pho', 'friedrice', 'gebratenernudeln', 'padthai', 'nuggets', 'fries', 'pommes',
-  'wedges', 'chips', 'cracker', 'chips', 'granola', 'riegel', 'balls', 'bällchen', 'energyballs',
-  'kompott', 'grütze', 'crumble', 'cobbler', 'strudel', 'berliner', 'donut', 'doughnut', 'biscuit',
-  'fladenbrot', 'flatbread', 'naan', 'pita', 'tortilla', 'enchilada', 'taco', 'burrito', 'quesadilla',
-  'schnitte', 'cheesecake', 'käsekuchen', 'apfelstrudel', 'kaiserschmarrn', 'schmarrn', 'palatschinken',
-  'salzbrezel', 'laugenbrezel', 'bananenbrot', 'bananabread', 'karottenkuchen', 'carrotcake', 'kürbissuppe',
-  'fenchel', 'spinat', 'kohlrabi', 'mangold', 'porree', 'lauch', 'pastinake', 'sellerie', 'rotebete',
-  'brokkoli', 'romanesco', 'aubergine', 'zucchini', 'tomate', 'tomaten', 'gurke', 'karotte', 'möhre',
-  'zwiebel', 'knoblauch', 'paprika', 'kürbis', 'spargel', 'artischocke', 'paksoi', 'pak', 'choi',
-  'rucola', 'radicchio', 'chicoree', 'kopfsalat', 'feldsalat', 'mais', 'erbsen', 'bohnen', 'linsen',
-  'kichererbsen', 'tofu', 'lachs', 'lachsfilet', 'forelle', 'kabeljau', 'garnelen', 'shrimp', 'hähnchen',
-  'haehnchen', 'huhn', 'putenbrust', 'rindfleisch', 'hackfleisch', 'hackbraten', 'schweinefilet', 'speck',
-  'süßkartoffel', 'grießbrei', 'milchreis', 'wirsing', 'erdbeere', 'rhabarber', 'wassermelone', 'gazpacho',
-  'puffer', 'bratlinge', 'wedges',
-]);
-
-const FOOD_SUFFIX = /(suppe|salat|kuchen|auflauf|pfanne|curry|brot|brötchen|nudeln|pasta|soup|salad|cake|bread|stew|pie|pancake|waffle|smoothie|bowl|toast|dip|sauce|ragu|ragout|eintopf|gratin|shake|kompott|quiche|tarte|klops|bällchen|fritter|muffin|cookie|riegel|balls|wedges|strudel|schnitte|roll|gericht)$/i;
-
-const FOOD_STOPWORDS = new Set([
-  'the', 'a', 'an', 'my', 'mein', 'meine', 'best', 'beste', 'besten', 'easy', 'einfach', 'schnelle',
-  'schnell', 'quick', 'life', 'changing', 'lifechanging', 'vegan', 'vegetarisch', 'vegetarian',
-  'gesunde', 'gesund', 'healthy', 'homemade', 'original', 'klassische', 'klassiker', 'classic',
-  'recipe', 'rezept', 'style', 'art', 'worlds', 'weltbeste', 'super', 'so', 'wirklich', 'very',
-  'der', 'die', 'das', 'ein', 'eine', 'einen', 'einem', 'of', 'from', 'mit', 'ohne', 'aus', 'vom',
-  'glutenfrei', 'laktosefrei', 'ohnezucker', 'zuckerfrei', 'fettarm', 'lowcarb', 'highprotein',
-  'and', 'und', 'or', 'oder', 'in', 'im', 'am', 'zum', 'zur', 'für', 'auf', 'aus',
-  'airfryer', 'airfryers', 'heißluftfritteuse', 'heissluftfritteuse', 'thermomix', 'slowcooker',
-  'dampfgarer', 'backofen', 'oven', 'instant', 'vortex', 'cosori', 'ninja', 'philips', 'vester',
-  'ofen', 'pfanne', 'topf', 'mixer', 'blender', 'kitchenaid', 'ww', 'kalorienarm',
-]);
-
-function isStopWord(w) {
-  return FOOD_STOPWORDS.has(w) || FOOD_STOPWORDS.has(w.replace(/(es|e|en|er|n)$/, ''));
-}
-
-function foodBaseWord(w) {
-  if (FOOD_WORDS.has(w)) return w;
-  if (FOOD_SUFFIX.test(w)) return w;
-  const unumlaut = s => s.replace(/ö/g, 'o').replace(/ä/g, 'a').replace(/ü/g, 'u');
-  const dim = unumlaut(w.replace(/chen$/, ''));
-  const cands = [w.replace(/es$/, ''), w.replace(/s$/, ''), w.replace(/en$/, ''), w.replace(/n$/, ''), w.replace(/e$/, ''), dim ? dim + 'e' : ''];
-  return cands.find(c => c.length > 3 && FOOD_WORDS.has(c)) || null;
-}
-
-function isFoodWord(w) {
-  return !!foodBaseWord(w);
-}
-
-function foodSearchTerms(title) {
-  const words = cleanSearchTitle(title).toLowerCase().split(/\s+/).filter(Boolean);
-  const hitIdx = words.findIndex(w => !isStopWord(w) && isFoodWord(w));
-  if (hitIdx >= 0) {
-    const food = foodBaseWord(words[hitIdx]) || words[hitIdx];
-    const prev = words[hitIdx - 1];
-    const pair = (hitIdx > 0 && prev && !isStopWord(prev) && prev.length > 2 ? prev + ' ' : '') + food;
-    return [pair, food];
-  }
-  const kept = words.filter(w => !isStopWord(w));
-  const joined = kept.join(' ') || words.join(' ');
-  return joined ? [joined] : [];
-}
-
 const COMMONS_JUNK = /\b(map|karte|logo|flag|flagge|statue|skulptur|sculpture|figurine|figur|coat|wappen|diagram|chart|drawing|zeichnung|sign|schild|monument|denkmal|building|gebäude|street|straße|painting|gemälde|portrait|engel|angel)\b/i;
 
-const imgSuggestDismissed = new Set(JSON.parse(localStorage.getItem('img-suggest-dismissed') || '[]'));
-
-function persistImgSuggest() {
-  try { localStorage.setItem('img-suggest-dismissed', JSON.stringify([...imgSuggestDismissed])); } catch (e) { /* egal */ }
-}
-
-let formImgAttempt = 0;
-let formRecipe = null;
 let formReturnToDetail = null;
-let formSuggestDismissedSession = false;
-let formSuggestToken = 0;
-
-function formSuggestBox() {
-  return document.getElementById('form-img-suggest');
-}
-
-function isSuggestDismissed() {
-  return formRecipe ? imgSuggestDismissed.has(formRecipe.id) : formSuggestDismissedSession;
-}
-
-function dismissImgSuggest() {
-  if (formRecipe) {
-    imgSuggestDismissed.add(formRecipe.id);
-    persistImgSuggest();
-  } else {
-    formSuggestDismissedSession = true;
-  }
-  renderImgSuggestOff();
-}
-
-function renderImgSuggestOff() {
-  const box = formSuggestBox();
-  if (!box) return;
-  box.classList.remove('hidden');
-  box.innerHTML = '<div class="img-suggest-status">🚫 Kein Beispielbild gewünscht <button type="button" id="btn-reshow-sugg" style="margin-left:.5rem">💡 Doch Vorschlag zeigen</button></div>';
-  box.querySelector('#btn-reshow-sugg').onclick = () => {
-    if (formRecipe) {
-      imgSuggestDismissed.delete(formRecipe.id);
-      persistImgSuggest();
-    } else {
-      formSuggestDismissedSession = false;
-    }
-    renderFormImgSuggest();
-  };
-}
-
-async function renderFormImgSuggest() {
-  const box = formSuggestBox();
-  if (!box || !formDialog.open) return;
-  const title = form.title.value.trim();
-  if (pendingImages.length || title.length < 3) {
-    box.classList.add('hidden');
-    box.innerHTML = '';
-    return;
-  }
-  if (isSuggestDismissed()) {
-    renderImgSuggestOff();
-    return;
-  }
-  const myToken = ++formSuggestToken;
-  box.classList.remove('hidden');
-  box.innerHTML = '<div class="img-suggest-status">🔍 Beispielbild wird gesucht …</div>';
-  const terms = foodSearchTerms(title);
-  const t = cleanSearchTitle(title);
-  const key = formRecipe ? 'd:' + formRecipe.id : 'n:' + title.toLowerCase();
-  const cands = await fetchCommonsCandidates([...terms, t].filter(Boolean), key);
-  if (myToken !== formSuggestToken || !box.isConnected || !formDialog.open) return;
-  if (!cands.length) {
-    box.classList.add('hidden');
-    box.innerHTML = '';
-    return;
-  }
-  const url = cands[formImgAttempt % cands.length];
-  box.innerHTML = `
-    <div class="img-suggest-head">💡 Beispielbild von Wikimedia Commons:</div>
-    <div class="img-suggest-body">
-      <img src="${url}" alt="">
-      <div style="display:flex;gap:.4rem;flex-wrap:wrap">
-        <button type="button" class="btn-accent" id="btn-use-sugg">📸 Übernehmen</button>
-        <button type="button" id="btn-next-sugg">🔄 Anderes Bild</button>
-        <button type="button" id="btn-dismiss-sugg">🚫 Kein Bild</button>
-      </div>
-    </div>`;
-  box.querySelector('#btn-dismiss-sugg').onclick = () => dismissImgSuggest();
-  box.querySelector('#btn-next-sugg').onclick = () => {
-    formImgAttempt++;
-    renderFormImgSuggest();
-  };
-  box.querySelector('#btn-use-sugg').onclick = async () => {
-    try {
-      const res = await fetch(url);
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      const blob = await res.blob();
-      const dataUrl = await new Promise((resolve, reject) => {
-        const fr = new FileReader();
-        fr.onload = () => resolve(fr.result);
-        fr.onerror = reject;
-        fr.readAsDataURL(blob);
-      });
-      pendingImages.push(dataUrl);
-      renderImgPreview();
-      box.classList.add('hidden');
-      box.innerHTML = '';
-    } catch (err) {
-      const head = box.querySelector('.img-suggest-head');
-      if (head) head.textContent = '⚠️ Übernehmen fehlgeschlagen (' + err.message + ')';
-    }
-  };
-}
 
 function hasOwnNumber(s) {
   return /^\s*\d+\s*[.)]/.test(s);
@@ -1041,7 +850,6 @@ function renderImgPreview() {
     btn.onclick = () => {
       pendingImages.splice(+btn.dataset.rmImg, 1);
       renderImgPreview();
-      renderFormImgSuggest();
     };
   });
 }
@@ -1132,10 +940,8 @@ function openForm(r) {
   form.reset();
   ingList.innerHTML = '';
   pendingImages = [];
-  formRecipe = r || null;
   if (!r) formReturnToDetail = null;
   formRelated = r ? relatedIds(r) : [];
-  formSuggestDismissedSession = false;
   formImgAttempt = 0;
   renderImgPreview();
   document.getElementById('form-title').textContent = r ? 'Rezept bearbeiten' : 'Neues Rezept';
@@ -1158,14 +964,7 @@ function openForm(r) {
   renderTagChips();
   renderRelatedChips();
   formDialog.showModal();
-  renderFormImgSuggest();
 }
-
-let formTitleTimer;
-form.title.oninput = () => {
-  clearTimeout(formTitleTimer);
-  formTitleTimer = setTimeout(renderFormImgSuggest, 800);
-};
 
 form.tags.oninput = () => renderTagChips();
 
@@ -1803,7 +1602,6 @@ function fillFormDraft(draft) {
   pendingImages = draft.image ? [draft.image] : [];
   renderImgPreview();
   renderTagChips();
-  renderFormImgSuggest();
 }
 
 document.getElementById('btn-ocr-use').onclick = () => {
