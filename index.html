@@ -299,7 +299,7 @@
   #cook-view.hidden { display: none; }
   .cook-head { display: flex; justify-content: space-between; align-items: center; gap: .6rem; margin-bottom: .6rem; position: sticky; top: 0; background: var(--bg); padding: .4rem 0; }
   .cook-head h2 { margin: 0; font-size: 1.3rem; }
-  #cook-close { font-size: 1rem; padding: .55rem 1rem; }
+  #cook-close, #cook-reset { font-size: 1rem; padding: .55rem 1rem; }
   .cook-sec { margin-bottom: 1.5rem; }
   .cook-sec h3 { margin: 0 0 .5rem; }
   #cook-ing li { font-size: 1.1rem; line-height: 1.8; }
@@ -543,7 +543,10 @@
 <div id="cook-view" class="hidden">
   <div class="cook-head">
     <h2 id="cook-title"></h2>
-    <button id="cook-close">✕ Fertig</button>
+    <div style="display:flex;gap:.4rem;flex:none">
+      <button id="cook-reset">🔄 Zurücksetzen</button>
+      <button id="cook-close">✕ Fertig</button>
+    </div>
   </div>
   <div class="cook-sec">
     <h3>Zutaten</h3>
@@ -956,6 +959,11 @@ function closeCookView() {
 }
 
 document.getElementById('cook-close').onclick = closeCookView;
+document.getElementById('cook-reset').onclick = () => {
+  if (!cookRecipeId) return;
+  cookSaveDone(cookRecipeId, new Set());
+  openCookView(cookRecipeId);
+};
 
 function parseAmountUnit(text) {
   const t = String(text).trim().replace(/\s+/g, ' ');
