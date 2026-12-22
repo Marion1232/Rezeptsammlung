@@ -19,7 +19,7 @@ Lies sie, bevor du Änderungen an `index.html` machst. Die Feature-Sicht für di
   - `web-ideas-rating-v1` – nur noch 👎 (Titel → −1); 👍 leben separat
   - `web-ideas-likes-v1` – Merkliste/Gelikte Ideen (Array von Titeln); fließen ins Geschmacksprofil
   - `web-ideas-picks-v1` – das Tageslos (day → Titel); macht die 4 Ideen pro Tag stabil, Likes wirken erst am Folgetag
-  - `commons-img-cache-v2` – Bild-URLs von Wikimedia (7 Tage OK, 24 h für „nichts gefunden")
+  - `commons-img-cache-v3` – Bild-URLs von Wikimedia (7 Tage OK, 24 h für „nichts gefunden“); wird nur noch von den Web-Ideen-Bildern genutzt (`fetchCommonsImage`)
 - Rezept-IDs, Bildverkleinerung (bis 10 Fotos pro Rezept) alles clientseitig.
 
 ## 🌍 Web-Ideen
@@ -44,6 +44,7 @@ Lies sie, bevor du Änderungen an `index.html` machst. Die Feature-Sicht für di
 - **„Dazu passt“ in der Rezeptansicht** (`relatedLinks`): nur 5 Links sichtbar, Rest per „+N mehr“ (gleiche `toggleTags`-Mechanik wie bei Tags).
 - **Tags-Regeln:** Formular – aktive (zugewiesene) Tags immer vollständig sichtbar (`renderTagChips`), Vorschläge ergänzen bis 5 gesamt, Rest eingeklappt. Rezeptansicht (`openDetail`) und Karten im Hauptmenü (`render()`): **alle** Tags sichtbar. Tag-Filterleiste Startseite (`renderTagBar`): „Alle“ + 5 Tags, Rest per „+N mehr“; der Zustand `tagBarExpanded` bleibt über Filter-Renderings hinweg erhalten, damit aktive Filter nicht einspringen.
 - **Foto-Import:** nur noch über die Startseite („📸 Foto-Import“, Modus `'new'`) und das Bearbeiten-Formular („📸 Text aus Bild ergänzen“, Modus `'append'`). Der frühere Button „📸 Ergänzen“ in der Rezeptansicht und der `'detail'`-Modus des OCR-Dialogs sind entfernt – nicht ohne ausdrücklichen Wunsch wieder einbauen.
+- **Bildvorschlag im Formular ENTFERNT (Dez. 2026):** Das Feature „💡 Beispielbild von Wikimedia Commons“ (automatische Bildvorschläge passend zum Titel) ist auf ausdrücklichen Wunsch von Marion komplett entfernt – die Commons-Suche war für deutsche/regionale Gerichtsnamen (z. B. „Sprudelkuchen“, „Linzer Törtchen“) unzuverlässig, die API dazu rate-limitiert. Fotos kommen weiterhin nur per Upload/Import; **nicht wieder einbauen** ohne neuen Ansatz. Die Commons-Infrastruktur (`commonsSearch`, `fetchCommonsCandidates`, `cacheGet`/`cacheSet`) bleibt für die Web-Ideen-Bilder (`fetchCommonsImage`) erhalten. Auch die „Kein Bild“-Merkliste (`img-suggest-dismissed`) existiert nicht mehr.
 - **Zutaten-Zeile im Formular:** Grid `.ing-row` (Menge, Einheit, Name, ↑, ↓, ✕). Auf Mobil (≤ 640 px) schmalere Spalten per Media-Query – die Overrides müssen **hinter** der Basisregel stehen (siehe Falle 1), sonst greifen sie nicht.
 
 ## Bekannte Stolperfallen (mehrfach gebissen)
