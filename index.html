@@ -305,6 +305,7 @@
   <div class="actions">
     <button id="btn-suggest">💡 Vorschläge</button>
     <button id="btn-web-ideas">🌍 Web-Ideen</button>
+    <button id="btn-likes">⭐ Merkliste</button>
     <button id="btn-plan">📅 Wochenplan</button>
     <button id="btn-shop">🛒 Einkaufsliste</button>
     <div class="menu">
@@ -501,12 +502,20 @@
   <div class="dialog-body">
     <div class="dialog-head">
       <h2>🌍 Ideen für heute</h2>
-      <button id="btn-likes-view" class="badge" style="margin-left:auto">⭐ Merkliste</button>
       <button class="close-x" onclick="webDialog.close()">✕</button>
     </div>
     <p style="color:var(--muted);font-size:.9rem;margin:.2rem 0 .8rem">Passend zu deinen Rezepten ausgewählt, täglich neu. „Rezepte finden" öffnet die Suche auf Chefkoch (frei zugänglich), daneben gibt es einen Google-Link.</p>
     <div id="web-list"></div>
-    <div id="likes-list" class="hidden"></div>
+  </div>
+</dialog>
+
+<dialog id="likes-dialog">
+  <div class="dialog-body">
+    <div class="dialog-head">
+      <h2>⭐ Merkliste</h2>
+      <button class="close-x" onclick="likesDialog.close()">✕</button>
+    </div>
+    <div id="likes-list"></div>
   </div>
 </dialog>
 
@@ -2126,14 +2135,12 @@ document.getElementById('btn-web-ideas').onclick = () => {
     div.append(media, text, actions);
     box.appendChild(div);
   });
+  webDialog.showModal();
+};
+
+const likesDialog = document.getElementById('likes-dialog');
+const renderLikes = () => {
   const likesView = document.getElementById('likes-list');
-  const toggleBtn = document.getElementById('btn-likes-view');
-  const showIdeasView = () => {
-    likesView.classList.add('hidden');
-    box.classList.remove('hidden');
-    toggleBtn.textContent = '⭐ Merkliste';
-  };
-  const renderLikes = () => {
     likesView.innerHTML = '';
     const addRow = document.createElement('div');
     addRow.style.cssText = 'display:flex;gap:.5rem;margin-bottom:.8rem';
@@ -2165,7 +2172,7 @@ document.getElementById('btn-web-ideas').onclick = () => {
     if (!likes.length && !ownIdeas().length) {
       const p = document.createElement('p');
       p.style.cssText = 'color:var(--muted);font-size:.9rem';
-      p.textContent = 'Noch keine gemerkten Ideen – tippe in den Vorschlägen auf 👍 oder trag oben eine eigene Idee ein. Gemerkte Ideen bleiben gespeichert und verfeinern deine Vorschläge.';
+      p.textContent = 'Noch keine gemerkten Ideen – tippe in den 🌍 Web-Ideen auf 👍 oder trag oben eine eigene Idee ein. Gemerkte Ideen bleiben gespeichert und verfeinern deine Vorschläge.';
       likesView.appendChild(p);
     }
     ownIdeas().forEach(own => {
@@ -2180,7 +2187,7 @@ document.getElementById('btn-web-ideas').onclick = () => {
       cook.className = 'btn-accent';
       cook.textContent = '🍳 Als Rezept anlegen';
       cook.onclick = () => {
-        webDialog.close();
+        likesDialog.close();
         openForm(null);
         form.title.value = own.title;
         form.title.focus();
@@ -2228,24 +2235,14 @@ document.getElementById('btn-web-ideas').onclick = () => {
       div.append(text, actions);
       likesView.appendChild(div);
     });
-    box.classList.add('hidden');
-    likesView.classList.remove('hidden');
-    toggleBtn.textContent = '🌍 Ideen';
   };
-  toggleBtn.onclick = () => {
-    if (likesView.classList.contains('hidden')) {
-      renderLikes();
-      box.classList.add('hidden');
-      likesView.classList.remove('hidden');
-      toggleBtn.textContent = '🌍 Ideen';
-    } else {
-      showIdeasView();
-    }
-  };
-  showIdeasView();
-  webDialog.showModal();
-};
 webDialog.addEventListener('click', e => { if (e.target === webDialog) webDialog.close(); });
+
+document.getElementById('btn-likes').onclick = () => {
+  renderLikes();
+  likesDialog.showModal();
+};
+likesDialog.addEventListener('click', e => { if (e.target === likesDialog) likesDialog.close(); });
 
 detailDialog.addEventListener('click', e => {
   if (e.target === detailDialog) detailDialog.close();
