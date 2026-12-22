@@ -34,7 +34,7 @@ Lies sie, bevor du Änderungen an `index.html` machst. Die Feature-Sicht für di
 ## 🍰 Süß/Herzhaft-Kategorien
 
 - Zwei Badge-Buttons in eigener Leiste (`#catbar`, `renderCatBar()`) **direkt über der Tag-Filterleiste** auf der Startseite filtern die Rezepte; Klick aktiviert, erneuter Klick löst ( ursprünglich im Header-Hauptmenü, auf Marions Wunsch dorthin verschoben). Zustand in `activeCategory` ('' | 'suess' | 'herzhaft'), „✕ Filter löschen“ setzt mit zurück.
-- **Keine eigenen Daten!** Die Kategorie wird aus den Tags abgeleitet: `recipeCategory(r)` prüft Tags gegen `SWEET_TAG_WORDS` (Nachtisch, Dessert, Kuchen, Muffins …) und `SAVORY_TAG_WORDS` (Hauptgericht, Suppe, Auflauf …). Matching: Tags werden per `normTag()` normalisiert (kleingeschrieben, ä→ae, ö→oe, ü→ue, ß→ss), dann Teilstring-Match; Süß gewinnt bei beiden Treffern. Rezepte ohne passenden Tag erscheinen nur in „Alle“ (bzw. unter keiner Kategorie).
+- **Keine eigenen Daten!** Die Kategorie wird aus den Tags abgeleitet: `recipeCategory(r)` prüft Tags gegen `SWEET_TAG_WORDS` (Nachtisch, Dessert, Kuchen, Muffins …) und `SAVORY_TAG_WORDS` (Hauptgericht, Suppe, Auflauf, Kochen, Dip … – Liste auf Marions Wunsch erweitern, wenn Rezepte fehlen). Matching: Tags werden per `normTag()` normalisiert (kleingeschrieben, ä→ae, ö→oe, ü→ue, ß→ss), dann Teilstring-Match; Süß gewinnt bei beiden Treffern. Rezepte ohne passenden Tag erscheinen nur in „Alle“ (bzw. unter keiner Kategorie).
 - Neue Kategorien-Rezepte brauchen also nur einen passenden Tag – im Formular tauchen „Hauptgericht“/„Nachtisch“ nach erstmaliger Verwendung in den Tag-Chips auf.
 
 ## 👨‍🍳 Kochansicht
