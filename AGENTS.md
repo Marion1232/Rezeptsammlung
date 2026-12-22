@@ -20,6 +20,7 @@ Lies sie, bevor du Änderungen an `index.html` machst. Die Feature-Sicht für di
   - `web-ideas-likes-v1` – Merkliste/Gelikte Ideen (Array von Titeln); fließen ins Geschmacksprofil
   - `web-ideas-own-v1` – eigene Ideen der Merkliste (Array `{ title }`); nichts für Score/Profil, nur Sammlung
   - `web-ideas-picks-v1` – das Tageslos (day → Titel); macht die 4 Ideen pro Tag stabil, Likes wirken erst am Folgetag
+  - `rezeptesammlung.kochansicht.v1` – abgehakte Kochansicht-Schritte (Rezept-ID → Index-Array); wird beim nächsten Kochen wieder angezeigt
   - `commons-img-cache-v3` – Bild-URLs von Wikimedia (7 Tage OK, 24 h für „nichts gefunden“); wird nur noch von den Web-Ideen-Bildern genutzt (`fetchCommonsImage`)
 - Rezept-IDs, Bildverkleinerung (bis 10 Fotos pro Rezept) alles clientseitig.
 
@@ -29,6 +30,12 @@ Lies sie, bevor du Änderungen an `index.html` machst. Die Feature-Sicht für di
 - **Auswahl in `dailyIdeas()`:** Score = Tag-Übereinstimmung mit Geschmacksprofil (`userFlavorWords()`: Tags/Zutaten der Rezepte + Tags der geliketen Ideen) + Saison-Bonus (`currentSeason()`). 👎-Gefiltert, 7 Tage nicht wiederholt, max. 4/Tag, kein doppelter Haupt-Tag, Zufallsfenster 12 mit `mulberry32(day)`. Das gespeicherte Tageslos (`web-ideas-picks-v1`) wird nur wiederverwendet, solange **alle** gespeicherten Titel noch im Katalog existieren und nicht 👎-gefiltert sind – sonst wird neu gewählt (aufräumt alte generierte Titel aus dem Speicher).
 - **Bilder:** Wikimedia-Commons-API (`origin=*`, CORS offen). Englische Suchbegriffe (`en`) treffen deutlich besser als deutsche Mehrwort-Suchen. Fallback-Kette en → q → erstes Wort; Fehlversuche werden nicht negativ gecacht; Anfragen gestaffelt. Emoji-Kachel als Fallback, Foto nur bei `onload` darüberlegen.
 - **Likes:** eigene Liste (`ideaLikes`/`saveIdeaLikes`), Toggle durch erneutes Klicken; 👎 entfernt den Like. Migration alter 👍-Bewertungen passiert in `ideaLikes()`. Gelikte Titel, die nicht mehr im Katalog sind, werden in der Merkliste still übersprungen. Likes gewichten außerdem den Score **ähnlicher Kataloggerichte**: `likedIdeaWords()` sammelt Tags + Suchwörter der gelikten Ideen, deren Matches in `dailyIdeas()` als Bonus zählen. Bewusst **keine** vollautomatische Katalog-Erweiterung per Like (Nonsens-Risiko) – der Katalog wird manuell kuratiert.
+
+## 👨‍🍳 Kochansicht
+
+- Button „👨‍🍳 Kochansicht“ im Rezept-Detail öffnet ein Vollbild-Overlay (`#cook-view`, KEIN `<dialog>` – das läge über dem Dialog im Top-Layer; deshalb schließt `openCookView` den Detail-Dialog). „✕ Schließen“ zurück zur App.
+- Zutaten als Liste (Original-Mengen, keine Skalierung), Zubereitungsschritte als große abhakbare Zeilen (Checkbox + Durchstreichen). Häkchen bleiben pro Rezept im `localStorage` (`COOK_KEY`) gespeichert; „🔄 Zurücksetzen“ (Reset-Button im Kopf, `#cook-reset`) löscht alle Häkchen des Rezepts und rendert neu (ruft `openCookView` erneut auf).
+- Bildschirm-Wachhalten über die **Wake Lock API** (`navigator.wakeLock.request('screen')`) in `keepScreenAwake()`; nach Tab-Wechsel wird sie über `visibilitychange` neu angefordert. Browser ohne Wake Lock (z. B. älteres iOS-Safari) ignorieren das still – Feature funktioniert trotzdem.
 
 ## 📸 OCR-/Screenshot-Import
 
