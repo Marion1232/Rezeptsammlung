@@ -48,6 +48,7 @@
   .btn-primary { background: var(--ink); color: #fff; }
   .btn-primary:hover { background: #47423b; }
   .btn-danger { color: #b3261e; }
+  #btn-cat-suess.active, #btn-cat-herzhaft.active { background: var(--ink); color: #fff; }
   .btn-accent { background: var(--accent-dark); color: #fff; }
   .btn-accent:hover { background: #9c4716; }
   button:disabled { opacity: .5; cursor: wait; }
@@ -306,6 +307,8 @@
 <header>
   <h1 id="home" style="cursor:pointer" title="Zurück zur Startseite">🍲 Rezeptesammlung</h1>
   <div class="actions">
+    <button id="btn-cat-suess">🍰 Süß</button>
+    <button id="btn-cat-herzhaft">🍽️ Herzhaft</button>
     <button id="btn-suggest">💡 Vorschläge</button>
     <button id="btn-web-ideas">🌍 Web-Ideen</button>
     <button id="btn-likes">⭐ Merkliste</button>
@@ -569,6 +572,7 @@ const suggestDialog = document.getElementById('suggest-dialog');
 
 let recipes = [];
 let activeTags = new Set();
+let activeCategory = '';
 let shopList = [];
 let pendingImages = [];
 let detailServings = 0;
@@ -602,6 +606,21 @@ function savePlan(plan) { localStorage.setItem(PLAN_KEY, JSON.stringify(plan)); 
 
 function allTags() {
   return [...new Set(recipes.flatMap(r => r.tags || []))].sort((a, b) => a.localeCompare(b, 'de'));
+}
+
+const SWEET_TAG_WORDS = ['nachtisch', 'dessert', 'suess', 'kuchen', 'nachspeise', 'muffin', 'kekse', 'plaetzchen', 'torte', 'gebaeck', 'pudding', 'strudel', 'kaesekuchen', 'kompott'];
+const SAVORY_TAG_WORDS = ['hauptgericht', 'hauptspeise', 'herzhaft', 'mittagessen', 'abendessen', 'auflauf', 'eintopf', 'suppe', 'salat', 'nudeln', 'pasta', 'fruehstueck', 'brotzeit', 'quiche', 'pfannkuchen', 'wrap', 'bowl', 'curry', 'gemuese', 'kartoffeln', 'reis'];
+
+function normTag(t) {
+  return String(t).toLowerCase()
+    .replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss');
+}
+
+function recipeCategory(r) {
+  const tags = (r.tags || []).map(normTag);
+  if (tags.some(t => SWEET_TAG_WORDS.some(w => t.includes(w)))) return 'suess';
+  if (tags.some(t => SAVORY_TAG_WORDS.some(w => t.includes(w)))) return 'herzhaft';
+  return '';
 }
 
 function tagChipsHtml(tags, maxVisible = 5, idPrefix = 'tag', clickable = false) {
@@ -644,13 +663,16 @@ function cookLabel(r) {
 
 function render() {
   renderTagBar();
+  document.getElementById('btn-cat-suess').classList.toggle('active', activeCategory === 'suess');
+  document.getElementById('btn-cat-herzhaft').classList.toggle('active', activeCategory === 'herzhaft');
   document.getElementById('tag-suggestions').innerHTML =
     allTags().map(t => `<option value="${esc(t)}">`).join('');
   const q = search.value.trim().toLowerCase();
   let list = recipes.filter(r => {
     const inTag = !activeTags.size || [...activeTags].every(t => (r.tags || []).includes(t));
+    const inCat = !activeCategory || recipeCategory(r) === activeCategory;
     const hay = (r.title + ' ' + (r.tags || []).join(' ') + ' ' + r.ingredients.map(i => i.name).join(' ')).toLowerCase();
-    return inTag && (!q || hay.includes(q));
+    return inTag && inCat && (!q || hay.includes(q));
   });
   const sorters = {
     title: (a, b) => a.title.localeCompare(b.title, 'de'),
@@ -660,6 +682,7 @@ function render() {
   list.sort(sorters[sortSel.value]);
   const filterInfo = document.getElementById('filter-info');
   const filterParts = [];
+  if (activeCategory) filterParts.push('Kategorie: ' + (activeCategory === 'suess' ? '🍰 Süß' : '🍽️ Herzhaft'));
   if (activeTags.size) filterParts.push('Tags: ' + [...activeTags].map(esc).join(', '));
   if (q) filterParts.push('Suche: „' + esc(search.value.trim()) + '“');
   if (filterParts.length) {
@@ -669,6 +692,7 @@ function render() {
       + ' <button type="button" class="tag-toggle" id="btn-clear-filter">✕ Filter löschen</button>';
     document.getElementById('btn-clear-filter').onclick = () => {
       activeTags.clear();
+      activeCategory = '';
       search.value = '';
       render();
     };
@@ -1446,6 +1470,15 @@ document.getElementById('btn-plan-clear').onclick = () => {
   if (!confirm('Wochenplan komplett leeren?')) return;
   savePlan({});
   renderPlan();
+};
+
+document.getElementById('btn-cat-suess').onclick = () => {
+  activeCategory = activeCategory === 'suess' ? '' : 'suess';
+  render();
+};
+document.getElementById('btn-cat-herzhaft').onclick = () => {
+  activeCategory = activeCategory === 'herzhaft' ? '' : 'herzhaft';
+  render();
 };
 
 document.getElementById('btn-suggest').onclick = () => {
