@@ -289,9 +289,9 @@
   #tag-chips { margin: .5rem 0 0; }
   #cook-view { position: fixed; inset: 0; z-index: 900; background: var(--bg); overflow-y: auto; padding: 1rem 1.1rem 3rem; }
   #cook-view.hidden { display: none; }
-  .cook-head { display: flex; justify-content: space-between; align-items: center; gap: .6rem; margin-bottom: .6rem; position: sticky; top: 0; background: var(--bg); padding: .4rem 0; }
-  .cook-head h2 { margin: 0; font-size: 1.3rem; }
-  #cook-close, #cook-reset { font-size: 1rem; padding: .55rem 1rem; }
+  .cook-actions { display: flex; justify-content: flex-end; gap: .4rem; position: sticky; top: 0; background: var(--bg); padding: .35rem 0; }
+  #cook-close, #cook-reset { font-size: .88rem; padding: .35rem .7rem; }
+  #cook-title { margin: .5rem 0 .4rem; font-size: 1.3rem; }
   .cook-sec { margin-bottom: 1.5rem; }
   .cook-sec h3 { margin: 0 0 .5rem; }
   #cook-ing li { font-size: 1.1rem; line-height: 1.8; }
@@ -532,13 +532,11 @@
 </dialog>
 
 <div id="cook-view" class="hidden">
-  <div class="cook-head">
-    <h2 id="cook-title"></h2>
-    <div style="display:flex;gap:.4rem;flex:none">
-      <button id="cook-reset">🔄 Zurücksetzen</button>
-      <button id="cook-close">✕ Schließen</button>
-    </div>
+  <div class="cook-actions">
+    <button id="cook-reset">🔄 Zurücksetzen</button>
+    <button id="cook-close">✕ Schließen</button>
   </div>
+  <h2 id="cook-title"></h2>
   <div class="cook-sec">
     <h3>Zutaten</h3>
     <ul id="cook-ing"></ul>
