@@ -407,9 +407,9 @@
         <input name="tags" list="tag-suggestions" placeholder="schnell, Pasta, …">
         <datalist id="tag-suggestions"></datalist>
         <div id="tag-chips" class="badge-bar"></div>
-        <label style="display:block;margin-top:.5rem;font-size:.85rem;color:var(--muted)">Kategorie (leer = automatisch über Tags)</label>
+        <label style="display:block;margin-top:.5rem;font-size:.85rem;color:var(--muted)">Kategorie (für die Süß/Herzhaft-Filter)</label>
         <select name="category" style="max-width:16rem">
-          <option value="">Automatisch / keine</option>
+          <option value="">Keine</option>
           <option value="suess">🍰 Süß</option>
           <option value="herzhaft">🍽️ Herzhaft</option>
         </select>
@@ -612,25 +612,8 @@ function allTags() {
   return [...new Set(recipes.flatMap(r => r.tags || []))].sort((a, b) => a.localeCompare(b, 'de'));
 }
 
-const SWEET_TAG_WORDS = ['nachtisch', 'dessert', 'suess', 'suessspeise', 'susspeise', 'kuchen', 'nachspeise', 'muffin', 'muffins', 'kekse', 'plaetzchen', 'torte', 'torten', 'gebaeck', 'pudding', 'strudel', 'kaesekuchen', 'kompott'];
-const SAVORY_TAG_WORDS = ['hauptgericht', 'hauptspeise', 'herzhaft', 'mittagessen', 'abendessen', 'auflauf', 'eintopf', 'suppe', 'salat', 'nudeln', 'pasta', 'fruehstueck', 'brotzeit', 'quiche', 'pfannkuchen', 'wrap', 'bowl', 'curry', 'gemuese', 'kartoffeln', 'reis', 'kochen', 'dip'];
-
-function normTag(t) {
-  return String(t).toLowerCase()
-    .replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss');
-}
-
-function tagMatches(tag, words) {
-  const t = normTag(tag);
-  return words.some(w => t === w || t.endsWith(w));
-}
-
 function recipeCategory(r) {
-  if (r.category === 'suess' || r.category === 'herzhaft') return r.category;
-  const tags = r.tags || [];
-  if (tags.some(t => tagMatches(t, SWEET_TAG_WORDS))) return 'suess';
-  if (tags.some(t => tagMatches(t, SAVORY_TAG_WORDS))) return 'herzhaft';
-  return '';
+  return r.category === 'suess' || r.category === 'herzhaft' ? r.category : '';
 }
 
 function tagChipsHtml(tags, maxVisible = 5, idPrefix = 'tag', clickable = false) {
@@ -820,7 +803,7 @@ function openDetail(id) {
     </div>
     ${renderDetailImages(r)}
     ${r.sourceUrl ? `<p style="margin:0 0 1rem"><a href="${esc(r.sourceUrl)}" target="_blank" rel="noopener" style="color:var(--accent-dark)">🔗 Originalrezept öffnen</a></p>` : ''}
-    <div class="meta">${r.createdAt ? `<span>📅 ${formatDate(r.createdAt)}</span>` : ''}${r.category ? `<span>${r.category === 'suess' ? '🍰 Süß' : '🍽️ Herzhaft'} (manuell)</span>` : ''}${r.time ? `<span>⏱ ${r.time} min</span>` : ''}${r.servings ? `<span>🍽 ${r.servings} Portionen (Original)</span>` : ''}${tagChipsHtml(r.tags, (r.tags || []).length, 'detail-' + r.id, true)}<span>🔁 ${cookLabel(r)}</span></div>
+    <div class="meta">${r.createdAt ? `<span>📅 ${formatDate(r.createdAt)}</span>` : ''}${r.category ? `<span>${r.category === 'suess' ? '🍰 Süß' : '🍽️ Herzhaft'}</span>` : ''}${r.time ? `<span>⏱ ${r.time} min</span>` : ''}${r.servings ? `<span>🍽 ${r.servings} Portionen (Original)</span>` : ''}${tagChipsHtml(r.tags, (r.tags || []).length, 'detail-' + r.id, true)}<span>🔁 ${cookLabel(r)}</span></div>
     <h4>Zutaten</h4>
     ${r.servings ? `<div class="scale-box">
       <label for="detail-servings" style="font-size:.9rem">Portionen:</label>

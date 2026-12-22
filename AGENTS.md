@@ -33,10 +33,9 @@ Lies sie, bevor du Änderungen an `index.html` machst. Die Feature-Sicht für di
 
 ## 🍰 Süß/Herzhaft-Kategorien
 
-- Zwei Badge-Buttons in eigener Leiste (`#catbar`, `renderCatBar()`) **direkt über der Tag-Filterleiste** auf der Startseite filtern die Rezepte; Klick aktiviert, erneuter Klick löst ( ursprünglich im Header-Hauptmenü, auf Marions Wunsch dorthin verschoben). Zustand in `activeCategory` ('' | 'suess' | 'herzhaft'), „✕ Filter löschen“ setzt mit zurück.
-- **Manueller Schalter (Formular, `form.category`):** speichert `category: 'suess'|'herzhaft'` direkt am Rezept; gesetzt schlägt er die Tag-Erkennung (Anzeige im Rezept-Detail als „… (manuell)“). Leer = automatisch.
-- **Automatik ohne eigenen Datenbestand zusätzlich:** sonst wird die Kategorie aus den Tags abgeleitet: `recipeCategory(r)` prüft Tags gegen `SWEET_TAG_WORDS` (Nachtisch, Dessert, Kuchen, Muffins …) und `SAVORY_TAG_WORDS` (Hauptgericht, Suppe, Auflauf, Kochen, Dip … – Liste auf Marions Wunsch erweitern, wenn Rezepte fehlen). Matching (seit der Süßkartoffel-Verwechslung): Tag per `normTag()` normalisieren (klein, ä→ae, ö→oe, ü→ue, ß→ss), dann **exakter Vergleich oder Endungs-Match** (`tagMatches()`: `t === w || t.endsWith(w)`) – KEIN Teilstring-Match mehr, sonst lief „Süßkartoffel“ (Enthält-„süß“) fälschlich unter Süß. Süß gewinnt bei beiden Treffern. Rezepte ohne passenden Tag erscheinen nur in „Alle“ (bzw. unter keiner Kategorie) – dafür gibt es den manuellen Schalter.
-- Neue Kategorien-Rezepte brauchen also nur einen passenden Tag – im Formular tauchen „Hauptgericht“/„Nachtisch“ nach erstmaliger Verwendung in den Tag-Chips auf.
+- Zwei Badge-Buttons in eigener Leiste (`#catbar`, `renderCatBar()`) **direkt über der Tag-Filterleiste** auf der Startseite filtern die Rezepte; Klick aktiviert, erneuter Klick löst. Zustand in `activeCategory` ('' | 'suess' | 'herzhaft'), „✕ Filter löschen“ setzt mit zurück.
+- **Kategorie rein manuell (Marions Entscheidung, Dez. 2026):** Tags haben KEINEN Einfluss mehr auf die Kategorie – keine automatische Tag-Erkennung mehr (`SWEET_TAG_WORDS`/`SAVORY_TAG_WORDS`/`normTag`/`tagMatches` entfernt, wegen Fehlern wie „Süßkartoffel“ → Süß). Einzige Quelle: der Schalter im Rezept-Formular (`form.category`) speichert `category: 'suess'|'herzhaft'` am Rezept; leer = keine Kategorie (Rezept nur in „Alle“). `recipeCategory(r)` liest nur noch `r.category`.
+- Bestehende Rezepte ohne gesetzten Schalter erscheinen in keiner Kategorie, bis Marion sie per „Bearbeiten“ zuordnet.
 
 ## 👨‍🍳 Kochansicht
 
