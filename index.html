@@ -1843,6 +1843,17 @@ function saveIdeaLikes(list) {
   try { localStorage.setItem('web-ideas-likes-v1', JSON.stringify(list)); } catch (e) { /* egal */ }
 }
 
+function ownIdeas() {
+  try {
+    const list = JSON.parse(localStorage.getItem('web-ideas-own-v1') || '[]');
+    return Array.isArray(list) ? list : [];
+  } catch (e) { return []; }
+}
+
+function saveOwnIdeas(list) {
+  try { localStorage.setItem('web-ideas-own-v1', JSON.stringify(list)); } catch (e) { /* egal */ }
+}
+
 function likedIdeaWords() {
   const set = new Set();
   const liked = new Set(ideaLikes());
@@ -2114,48 +2125,108 @@ document.getElementById('btn-web-ideas').onclick = () => {
     box.classList.remove('hidden');
     toggleBtn.textContent = '⭐ Merkliste';
   };
+  const renderLikes = () => {
+    likesView.innerHTML = '';
+    const addRow = document.createElement('div');
+    addRow.style.cssText = 'display:flex;gap:.5rem;margin-bottom:.8rem';
+    const addInput = document.createElement('input');
+    addInput.type = 'text';
+    addInput.placeholder = 'Eigene Idee, z. B. „Ofengemüse mit Feta“';
+    addInput.style.cssText = 'flex:1;min-width:0;padding:.5rem .6rem;border:1px solid var(--line);border-radius:8px;font-size:.9rem;font-family:inherit';
+    const addBtn = document.createElement('button');
+    addBtn.textContent = '+ Eigene Idee';
+    addBtn.className = 'btn-accent';
+    const addOwn = () => {
+      const title = addInput.value.trim();
+      if (!title) return;
+      if (ownIdeas().some(i => i.title.toLowerCase() === title.toLowerCase())
+        || ideaLikes().some(t => t.toLowerCase() === title.toLowerCase())) {
+        addInput.value = '';
+        return;
+      }
+      const list = ownIdeas();
+      list.unshift({ title });
+      saveOwnIdeas(list);
+      renderLikes();
+    };
+    addBtn.onclick = addOwn;
+    addInput.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); addOwn(); } };
+    addRow.append(addInput, addBtn);
+    likesView.appendChild(addRow);
+    const likes = ideaLikes();
+    if (!likes.length && !ownIdeas().length) {
+      const p = document.createElement('p');
+      p.style.cssText = 'color:var(--muted);font-size:.9rem';
+      p.textContent = 'Noch keine gemerkten Ideen – tippe in den Vorschlägen auf 👍 oder trag oben eine eigene Idee ein. Gemerkte Ideen bleiben gespeichert und verfeinern deine Vorschläge.';
+      likesView.appendChild(p);
+    }
+    ownIdeas().forEach(own => {
+      const div = document.createElement('div');
+      div.className = 'sugg';
+      const text = document.createElement('div');
+      text.className = 'sugg-text';
+      text.innerHTML = `<strong>✍️ ${esc(own.title)}</strong><div class="why">Eigene Idee</div>`;
+      const actions = document.createElement('div');
+      actions.className = 'sugg-actions';
+      const cook = document.createElement('button');
+      cook.className = 'btn-accent';
+      cook.textContent = '🍳 Als Rezept anlegen';
+      cook.onclick = () => {
+        webDialog.close();
+        openForm(null);
+        form.title.value = own.title;
+        form.title.focus();
+      };
+      const del = document.createElement('button');
+      del.textContent = '❌ Weg';
+      del.title = 'Aus der Merkliste entfernen';
+      del.onclick = () => {
+        saveOwnIdeas(ownIdeas().filter(i => i.title !== own.title));
+        div.remove();
+      };
+      actions.append(cook, del);
+      div.append(text, actions);
+      likesView.appendChild(div);
+    });
+    const pool = WEB_IDEAS;
+    likes.forEach(title => {
+      const idea = pool.find(i => i.title === title);
+      if (!idea) return;
+      const div = document.createElement('div');
+      div.className = 'sugg';
+      const text = document.createElement('div');
+      text.className = 'sugg-text';
+      text.innerHTML = `<strong>${esc(idea.title)}</strong><div class="why">${esc((idea.tags || []).join(', '))}</div>`;
+      const actions = document.createElement('div');
+      actions.className = 'sugg-actions';
+      const find = document.createElement('button');
+      find.textContent = '🔗 Rezepte';
+      find.onclick = () => window.open(chefkochSearchUrl(idea.q), '_blank', 'noopener');
+      const google = document.createElement('a');
+      google.className = 'badge';
+      google.href = googleSearchUrl(idea.q);
+      google.target = '_blank';
+      google.rel = 'noopener';
+      google.style.cssText = 'align-self:center;text-decoration:none';
+      google.textContent = 'Google';
+      const del = document.createElement('button');
+      del.textContent = '❌ Weg';
+      del.title = 'Aus der Merkliste entfernen';
+      del.onclick = () => {
+        saveIdeaLikes(ideaLikes().filter(t => t !== idea.title));
+        div.remove();
+      };
+      actions.append(find, google, del);
+      div.append(text, actions);
+      likesView.appendChild(div);
+    });
+    box.classList.add('hidden');
+    likesView.classList.remove('hidden');
+    toggleBtn.textContent = '🌍 Ideen';
+  };
   toggleBtn.onclick = () => {
     if (likesView.classList.contains('hidden')) {
-      likesView.innerHTML = '';
-      const likes = ideaLikes();
-      if (!likes.length) {
-        const p = document.createElement('p');
-        p.style.cssText = 'color:var(--muted);font-size:.9rem';
-        p.textContent = 'Noch keine gemerkten Ideen – tippe in den Vorschlägen auf 👍. Gemerkte Ideen bleiben gespeichert und verfeinern deine Vorschläge.';
-        likesView.appendChild(p);
-      }
-      const pool = WEB_IDEAS;
-      likes.forEach(title => {
-        const idea = pool.find(i => i.title === title);
-        if (!idea) return;
-        const div = document.createElement('div');
-        div.className = 'sugg';
-        const text = document.createElement('div');
-        text.className = 'sugg-text';
-        text.innerHTML = `<strong>${esc(idea.title)}</strong><div class="why">${esc((idea.tags || []).join(', '))}</div>`;
-        const actions = document.createElement('div');
-        actions.className = 'sugg-actions';
-        const find = document.createElement('button');
-        find.textContent = '🔗 Rezepte';
-        find.onclick = () => window.open(chefkochSearchUrl(idea.q), '_blank', 'noopener');
-        const google = document.createElement('a');
-        google.className = 'badge';
-        google.href = googleSearchUrl(idea.q);
-        google.target = '_blank';
-        google.rel = 'noopener';
-        google.style.cssText = 'align-self:center;text-decoration:none';
-        google.textContent = 'Google';
-        const del = document.createElement('button');
-        del.textContent = '❌ Weg';
-        del.title = 'Aus der Merkliste entfernen';
-        del.onclick = () => {
-          saveIdeaLikes(ideaLikes().filter(t => t !== idea.title));
-          div.remove();
-        };
-        actions.append(find, google, del);
-        div.append(text, actions);
-        likesView.appendChild(div);
-      });
+      renderLikes();
       box.classList.add('hidden');
       likesView.classList.remove('hidden');
       toggleBtn.textContent = '🌍 Ideen';
