@@ -1803,6 +1803,7 @@ function fillFormDraft(draft) {
   pendingImages = draft.image ? [draft.image] : [];
   renderImgPreview();
   renderTagChips();
+  renderFormImgSuggest();
 }
 
 document.getElementById('btn-ocr-use').onclick = () => {
