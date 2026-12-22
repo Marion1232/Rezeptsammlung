@@ -2183,6 +2183,16 @@ const renderLikes = () => {
       text.innerHTML = `<strong>✍️ ${esc(own.title)}</strong><div class="why">Eigene Idee</div>`;
       const actions = document.createElement('div');
       actions.className = 'sugg-actions';
+      const find = document.createElement('button');
+      find.textContent = '🔗 Rezepte';
+      find.onclick = () => window.open(chefkochSearchUrl(own.title), '_blank', 'noopener');
+      const google = document.createElement('a');
+      google.className = 'badge';
+      google.href = googleSearchUrl(own.title);
+      google.target = '_blank';
+      google.rel = 'noopener';
+      google.style.cssText = 'align-self:center;text-decoration:none';
+      google.textContent = 'Google';
       const cook = document.createElement('button');
       cook.className = 'btn-accent';
       cook.textContent = '🍳 Als Rezept anlegen';
@@ -2199,7 +2209,7 @@ const renderLikes = () => {
         saveOwnIdeas(ownIdeas().filter(i => i.title !== own.title));
         div.remove();
       };
-      actions.append(cook, del);
+      actions.append(find, google, cook, del);
       div.append(text, actions);
       likesView.appendChild(div);
     });
