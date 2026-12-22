@@ -171,15 +171,7 @@
   .field textarea { resize: vertical; min-height: 70px; }
   .row { display: flex; gap: .75rem; flex-wrap: wrap; }
   .row .field { flex: 1; min-width: 120px; }
-  .ing-row { display: grid; grid-template-columns: 7rem 1fr 2rem 2rem 2rem; gap: .5rem; margin-bottom: .45rem; align-items: center; }
-  .ing-row input { padding: .45rem .55rem; border: 1px solid var(--line); border-radius: 8px; font-size: .9rem; width: 100%; }
-  .rm-ing { background: none; color: var(--muted); font-size: 1.1rem; padding: .1rem; }
-  .move-ing { background: none; color: var(--muted); font-size: .9rem; padding: .1rem; cursor: pointer; border: none; }
-  .move-ing:hover { color: var(--text); }
   @media (max-width: 640px) {
-    .ing-row { grid-template-columns: 5.2rem 1fr 1.6rem 1.6rem 1.6rem; gap: .3rem; }
-    .ing-row input { padding: .45rem .4rem; min-width: 0; }
-  }
   .detail h2 { margin-bottom: .4rem; }
   .detail .meta { color: var(--muted); margin-bottom: 1.2rem; display: flex; gap: 1rem; flex-wrap: wrap; font-size: .9rem; }
   .detail h4 { margin: 1rem 0 .5rem; }
@@ -430,10 +422,9 @@
         <input name="image" type="file" accept="image/*" multiple>
         <div id="img-preview" style="margin-top:.5rem"></div>
       </div>
-      <div class="field"><label>Zutaten</label>
-        <div id="ing-list"></div>
+      <div class="field"><label>Zutaten (eine Zeile = eine Zutat; Menge und Einheit am Anfang werden automatisch erkannt, z. B. „200 g Mehl“ – „Salz“ reicht auch)</label>
+        <textarea name="ingredients" rows="7"></textarea>
         <div style="display:flex;gap:.5rem;flex-wrap:wrap">
-          <button type="button" id="btn-add-ing">+ Zutat</button>
           <button type="button" id="btn-form-ocr">📸 Text aus Bild ergänzen</button>
         </div>
       </div>
@@ -575,7 +566,6 @@ const emptyMsg = document.getElementById('empty');
 const detailDialog = document.getElementById('detail-dialog');
 const formDialog = document.getElementById('form-dialog');
 const form = document.getElementById('recipe-form');
-const ingList = document.getElementById('ing-list');
 const ocrDialog = document.getElementById('ocr-dialog');
 const suggestDialog = document.getElementById('suggest-dialog');
 
@@ -965,35 +955,6 @@ document.getElementById('cook-reset').onclick = () => {
   openCookView(cookRecipeId);
 };
 
-function parseAmountUnit(text) {
-  const t = String(text).trim().replace(/\s+/g, ' ');
-  const m = t.match(/^(\d+[.,]\d+|\d+\s*\/\s*\d+|\d+)\s*(.*)$/);
-  if (!m) return { amount: '', unit: t };
-  return { amount: m[1].replace(/\s*\/\s*/, '/'), unit: m[2].trim() };
-}
-
-function addIngRow(ing = { amount: '', unit: '', name: '' }) {
-  const row = document.createElement('div');
-  row.className = 'ing-row';
-  const amountUnit = [ing.amount, ing.unit].filter(Boolean).join(' ');
-  row.innerHTML = `
-    <input placeholder="Menge/Einheit" value="${esc(amountUnit)}">
-    <input placeholder="Zutat" value="${esc(ing.name)}">
-    <button type="button" class="move-ing move-up" title="Nach oben">↑</button>
-    <button type="button" class="move-ing move-down" title="Nach unten">↓</button>
-    <button type="button" class="rm-ing">×</button>`;
-  row.querySelector('.rm-ing').onclick = () => row.remove();
-  row.querySelector('.move-up').onclick = () => {
-    const prev = row.previousElementSibling;
-    if (prev) ingList.insertBefore(row, prev);
-  };
-  row.querySelector('.move-down').onclick = () => {
-    const next = row.nextElementSibling;
-    if (next) ingList.insertBefore(next, row);
-  };
-  ingList.appendChild(row);
-}
-
 function editRecipe(id) {
   const r = recipes.find(x => x.id === id);
   if (!r) return;
@@ -1110,7 +1071,6 @@ function renderRelatedChips() {
 
 function openForm(r) {
   form.reset();
-  ingList.innerHTML = '';
   pendingImages = [];
   if (!r) formReturnToDetail = null;
   formRelated = r ? relatedIds(r) : [];
@@ -1126,11 +1086,9 @@ function openForm(r) {
     form.steps.value = r.steps.join('\n');
     form.note.value = r.note || '';
     form.sourceUrl.value = r.sourceUrl || '';
-    r.ingredients.forEach(addIngRow);
+    form.ingredients.value = r.ingredients.map(i => [i.amount, i.unit, i.name].filter(Boolean).join(' ')).join('\n');
     pendingImages = (r.images && r.images.length ? [...r.images] : (r.image ? [r.image] : []));
     renderImgPreview();
-  } else {
-    addIngRow();
   }
   form.dataset.id = r ? r.id : '';
   renderTagChips();
@@ -1206,13 +1164,9 @@ function prepareOcrImage(dataUrl) {
 
 form.addEventListener('submit', e => {
   e.preventDefault();
-  const ings = [...ingList.querySelectorAll('.ing-row')]
-    .map(row => {
-      const [amountUnit, name] = row.querySelectorAll('input');
-      const parsed = parseAmountUnit(amountUnit.value);
-      return { amount: parsed.amount, unit: parsed.unit, name: name.value.trim() };
-    })
-    .filter(i => i.name);
+  const ings = form.ingredients.value.split('\n')
+    .map(parseIngredientLine)
+    .filter(i => i && i.name);
   const data = {
     id: form.dataset.id || 'r-' + Date.now(),
     title: form.title.value.trim(),
@@ -1246,7 +1200,6 @@ form.addEventListener('submit', e => {
 });
 
 document.getElementById('btn-new').onclick = () => openForm(null);
-document.getElementById('btn-add-ing').onclick = () => addIngRow();
 search.oninput = render;
 sortSel.onchange = render;
 
@@ -1615,6 +1568,22 @@ function toIngredient(line) {
     : { amount: '', unit: '', name: s };
 }
 
+function parseIngredientLine(line) {
+  const t = String(line).trim().replace(/\s+/g, ' ');
+  if (!t) return null;
+  const m = t.match(ING_RE);
+  if (!m) return { amount: '', unit: '', name: t };
+  return {
+    amount: m[1].trim().replace(/\s*\/\s*/, '/'),
+    unit: (m[3] || '').trim().replace(/\.+$/, ''),
+    name: (m[4] || '').trim(),
+  };
+}
+
+function ingredientsToText(ings) {
+  return (ings || []).map(i => [i.amount, i.unit, i.name].filter(Boolean).join(' ')).join('\n');
+}
+
 function parseOcrText(text) {
   const lines = text.split('\n').map(s => s.trim()).filter(Boolean).filter(l => !ocrStatusJunk(l));
   let mode = null, title = '', contentSeen = false, continuation = false;
@@ -1740,8 +1709,11 @@ function ocrLines(id) {
 }
 
 document.getElementById('btn-append-ing').onclick = () => {
-  ocrLines('ocr-ingredients').map(toIngredient).filter(Boolean)
-    .forEach(addIngRow);
+  const add = ocrLines('ocr-ingredients').map(toIngredient).filter(Boolean)
+    .map(i => [i.amount, i.unit, i.name].filter(Boolean).join(' '));
+  if (add.length) {
+    form.ingredients.value = (form.ingredients.value.trim() ? form.ingredients.value.replace(/\s+$/, '') + '\n' : '') + add.join('\n');
+  }
   ocrDialog.close();
 };
 
@@ -1770,8 +1742,7 @@ function fillFormDraft(draft) {
   if (draft.servings) form.servings.value = draft.servings;
   if (draft.sourceUrl) form.sourceUrl.value = draft.sourceUrl;
   form.steps.value = draft.steps.join('\n');
-  ingList.innerHTML = '';
-  (draft.ingredients.length ? draft.ingredients : [{ amount: '', unit: '', name: '' }]).forEach(addIngRow);
+  form.ingredients.value = ingredientsToText(draft.ingredients);
   pendingImages = draft.image ? [draft.image] : [];
   renderImgPreview();
   renderTagChips();
