@@ -407,6 +407,12 @@
         <input name="tags" list="tag-suggestions" placeholder="schnell, Pasta, …">
         <datalist id="tag-suggestions"></datalist>
         <div id="tag-chips" class="badge-bar"></div>
+        <label style="display:block;margin-top:.5rem;font-size:.85rem;color:var(--muted)">Kategorie (für die Süß/Herzhaft-Filter)</label>
+        <select name="category" style="max-width:16rem">
+          <option value="">Keine</option>
+          <option value="suess">🍰 Süß</option>
+          <option value="herzhaft">🍽️ Herzhaft</option>
+        </select>
       </div>
       <div class="field"><label>Dazu passt (optional – Rezepte im Dropdown auswählen)</label>
         <select id="related-select"></select>
@@ -579,6 +585,7 @@ function load() {
   const saved = localStorage.getItem(STORAGE_KEY);
   recipes = saved ? JSON.parse(saved) : [];
   recipes.forEach(migrateRecipe);
+  migrateCategories();
 }
 function migrateRecipe(r) {
   if (r.category && !r.tags) { r.tags = [r.category]; delete r.category; }
@@ -586,6 +593,32 @@ function migrateRecipe(r) {
   if (!Array.isArray(r.related)) r.related = [];
   if (r.image && !(Array.isArray(r.images) && r.images.length)) r.images = [r.image];
   if (!Array.isArray(r.images)) r.images = [];
+}
+
+const CAT_MIGRATION_KEY = 'rezeptesammlung.kategorien-migration.v1';
+const CAT_SWEET_WORDS = ['nachtisch', 'dessert', 'suess', 'suessspeise', 'susspeise', 'kuchen', 'nachspeise', 'muffin', 'muffins', 'kekse', 'plaetzchen', 'torte', 'torten', 'gebaeck', 'pudding', 'strudel', 'kaesekuchen', 'kompott'];
+const CAT_SAVORY_WORDS = ['hauptgericht', 'hauptspeise', 'herzhaft', 'mittagessen', 'abendessen', 'auflauf', 'eintopf', 'suppe', 'salat', 'nudeln', 'pasta', 'fruehstueck', 'brotzeit', 'quiche', 'pfannkuchen', 'wrap', 'bowl', 'curry', 'gemuese', 'kartoffeln', 'reis', 'kochen', 'dip'];
+
+function catNorm(t) {
+  return String(t).toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss');
+}
+function catTagMatch(tag, words) {
+  const t = catNorm(tag);
+  return words.some(w => t === w || t.endsWith(w));
+}
+
+function migrateCategories() {
+  try {
+    if (localStorage.getItem(CAT_MIGRATION_KEY)) return;
+    recipes.forEach(r => {
+      if (r.category === 'suess' || r.category === 'herzhaft') return;
+      const tags = r.tags || [];
+      if (tags.some(t => catTagMatch(t, CAT_SWEET_WORDS))) r.category = 'suess';
+      else if (tags.some(t => catTagMatch(t, CAT_SAVORY_WORDS))) r.category = 'herzhaft';
+    });
+    localStorage.setItem(CAT_MIGRATION_KEY, 'done');
+    save();
+  } catch (e) { /* egal */ }
 }
 function save() {
   try {
@@ -606,19 +639,8 @@ function allTags() {
   return [...new Set(recipes.flatMap(r => r.tags || []))].sort((a, b) => a.localeCompare(b, 'de'));
 }
 
-const SWEET_TAG_WORDS = ['nachtisch', 'dessert', 'suess', 'kuchen', 'nachspeise', 'muffin', 'kekse', 'plaetzchen', 'torte', 'gebaeck', 'pudding', 'strudel', 'kaesekuchen', 'kompott'];
-const SAVORY_TAG_WORDS = ['hauptgericht', 'hauptspeise', 'herzhaft', 'mittagessen', 'abendessen', 'auflauf', 'eintopf', 'suppe', 'salat', 'nudeln', 'pasta', 'fruehstueck', 'brotzeit', 'quiche', 'pfannkuchen', 'wrap', 'bowl', 'curry', 'gemuese', 'kartoffeln', 'reis', 'kochen', 'dip'];
-
-function normTag(t) {
-  return String(t).toLowerCase()
-    .replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss');
-}
-
 function recipeCategory(r) {
-  const tags = (r.tags || []).map(normTag);
-  if (tags.some(t => SWEET_TAG_WORDS.some(w => t.includes(w)))) return 'suess';
-  if (tags.some(t => SAVORY_TAG_WORDS.some(w => t.includes(w)))) return 'herzhaft';
-  return '';
+  return r.category === 'suess' || r.category === 'herzhaft' ? r.category : '';
 }
 
 function tagChipsHtml(tags, maxVisible = 5, idPrefix = 'tag', clickable = false) {
@@ -808,7 +830,7 @@ function openDetail(id) {
     </div>
     ${renderDetailImages(r)}
     ${r.sourceUrl ? `<p style="margin:0 0 1rem"><a href="${esc(r.sourceUrl)}" target="_blank" rel="noopener" style="color:var(--accent-dark)">🔗 Originalrezept öffnen</a></p>` : ''}
-    <div class="meta">${r.createdAt ? `<span>📅 ${formatDate(r.createdAt)}</span>` : ''}${r.time ? `<span>⏱ ${r.time} min</span>` : ''}${r.servings ? `<span>🍽 ${r.servings} Portionen (Original)</span>` : ''}${tagChipsHtml(r.tags, (r.tags || []).length, 'detail-' + r.id, true)}<span>🔁 ${cookLabel(r)}</span></div>
+    <div class="meta">${r.createdAt ? `<span>📅 ${formatDate(r.createdAt)}</span>` : ''}${r.category ? `<span>${r.category === 'suess' ? '🍰 Süß' : '🍽️ Herzhaft'}</span>` : ''}${r.time ? `<span>⏱ ${r.time} min</span>` : ''}${r.servings ? `<span>🍽 ${r.servings} Portionen (Original)</span>` : ''}${tagChipsHtml(r.tags, (r.tags || []).length, 'detail-' + r.id, true)}<span>🔁 ${cookLabel(r)}</span></div>
     <h4>Zutaten</h4>
     ${r.servings ? `<div class="scale-box">
       <label for="detail-servings" style="font-size:.9rem">Portionen:</label>
@@ -1122,6 +1144,7 @@ function openForm(r) {
     form.steps.value = r.steps.join('\n');
     form.note.value = r.note || '';
     form.sourceUrl.value = r.sourceUrl || '';
+    form.category.value = r.category || '';
     form.ingredients.value = r.ingredients.map(i => [i.amount, i.unit, i.name].filter(Boolean).join(' ')).join('\n');
     pendingImages = (r.images && r.images.length ? [...r.images] : (r.image ? [r.image] : []));
     renderImgPreview();
@@ -1207,6 +1230,7 @@ form.addEventListener('submit', e => {
     id: form.dataset.id || 'r-' + Date.now(),
     title: form.title.value.trim(),
     tags: form.tags.value.split(',').map(s => s.trim()).filter(Boolean),
+    category: form.category.value || undefined,
     time: +form.time.value || undefined,
     servings: +form.servings.value || undefined,
     ingredients: ings,
