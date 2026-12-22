@@ -48,7 +48,6 @@
   .btn-primary { background: var(--ink); color: #fff; }
   .btn-primary:hover { background: #47423b; }
   .btn-danger { color: #b3261e; }
-  #btn-cat-suess.active, #btn-cat-herzhaft.active { background: var(--ink); color: #fff; }
   .btn-accent { background: var(--accent-dark); color: #fff; }
   .btn-accent:hover { background: #9c4716; }
   button:disabled { opacity: .5; cursor: wait; }
@@ -307,8 +306,6 @@
 <header>
   <h1 id="home" style="cursor:pointer" title="Zurück zur Startseite">🍲 Rezeptesammlung</h1>
   <div class="actions">
-    <button id="btn-cat-suess">🍰 Süß</button>
-    <button id="btn-cat-herzhaft">🍽️ Herzhaft</button>
     <button id="btn-suggest">💡 Vorschläge</button>
     <button id="btn-web-ideas">🌍 Web-Ideen</button>
     <button id="btn-likes">⭐ Merkliste</button>
@@ -343,6 +340,7 @@
         <option value="cooked">Sortierung: Häufig gekocht</option>
       </select>
     </div>
+    <div class="badge-bar" id="catbar" style="margin-bottom:.5rem"></div>
     <div class="badge-bar" id="tagbar"></div>
     <p id="filter-info" class="filter-info hidden"></p>
     <div class="grid" id="grid"></div>
@@ -662,9 +660,8 @@ function cookLabel(r) {
 }
 
 function render() {
+  renderCatBar();
   renderTagBar();
-  document.getElementById('btn-cat-suess').classList.toggle('active', activeCategory === 'suess');
-  document.getElementById('btn-cat-herzhaft').classList.toggle('active', activeCategory === 'herzhaft');
   document.getElementById('tag-suggestions').innerHTML =
     allTags().map(t => `<option value="${esc(t)}">`).join('');
   const q = search.value.trim().toLowerCase();
@@ -713,6 +710,23 @@ function render() {
     grid.appendChild(card);
   });
   emptyMsg.classList.toggle('hidden', list.length > 0);
+}
+
+function renderCatBar() {
+  const bar = document.getElementById('catbar');
+  bar.innerHTML = '';
+  const mk = (label, value) => {
+    const b = document.createElement('button');
+    b.className = 'badge' + (activeCategory === value ? ' active' : '');
+    b.textContent = label;
+    b.onclick = () => {
+      activeCategory = activeCategory === value ? '' : value;
+      render();
+    };
+    bar.appendChild(b);
+  };
+  mk('🍰 Süß', 'suess');
+  mk('🍽️ Herzhaft', 'herzhaft');
 }
 
 let tagBarExpanded = false;
@@ -1470,15 +1484,6 @@ document.getElementById('btn-plan-clear').onclick = () => {
   if (!confirm('Wochenplan komplett leeren?')) return;
   savePlan({});
   renderPlan();
-};
-
-document.getElementById('btn-cat-suess').onclick = () => {
-  activeCategory = activeCategory === 'suess' ? '' : 'suess';
-  render();
-};
-document.getElementById('btn-cat-herzhaft').onclick = () => {
-  activeCategory = activeCategory === 'herzhaft' ? '' : 'herzhaft';
-  render();
 };
 
 document.getElementById('btn-suggest').onclick = () => {
