@@ -76,6 +76,8 @@
     font-family: inherit;
   }
   .badge-bar { display: flex; gap: .5rem; flex-wrap: wrap; margin-bottom: 1.25rem; }
+  .filter-info { color: var(--muted); font-size: .9rem; margin: -0.6rem 0 .8rem; }
+  .filter-info button { margin-left: .4rem; }
   .badge {
     border: 1px solid var(--line);
     background: var(--card);
@@ -335,6 +337,7 @@
       </select>
     </div>
     <div class="badge-bar" id="tagbar"></div>
+    <p id="filter-info" class="filter-info hidden"></p>
     <div class="grid" id="grid"></div>
     <p id="empty" class="empty hidden">Keine Rezepte gefunden. Lege dein erstes Rezept an – oder importiere eins per Foto! 📸</p>
   </section>
@@ -628,6 +631,24 @@ function render() {
     cooked: (a, b) => (b.cookedCount || 0) - (a.cookedCount || 0) || a.title.localeCompare(b.title, 'de'),
   };
   list.sort(sorters[sortSel.value]);
+  const filterInfo = document.getElementById('filter-info');
+  const filterParts = [];
+  if (activeTags.size) filterParts.push('Tags: ' + [...activeTags].map(esc).join(', '));
+  if (q) filterParts.push('Suche: „' + esc(search.value.trim()) + '“');
+  if (filterParts.length) {
+    filterInfo.classList.remove('hidden');
+    filterInfo.innerHTML = '🔍 ' + filterParts.join(' · ')
+      + ` — ${list.length} Rezept${list.length === 1 ? '' : 'e'}`
+      + ' <button type="button" class="tag-toggle" id="btn-clear-filter">✕ Filter löschen</button>';
+    document.getElementById('btn-clear-filter').onclick = () => {
+      activeTags.clear();
+      search.value = '';
+      render();
+    };
+  } else {
+    filterInfo.classList.add('hidden');
+    filterInfo.innerHTML = '';
+  }
   grid.innerHTML = '';
   list.forEach(r => {
     const card = document.createElement('div');
