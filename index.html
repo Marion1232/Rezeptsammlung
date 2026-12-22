@@ -792,17 +792,24 @@ function isStopWord(w) {
   return FOOD_STOPWORDS.has(w) || FOOD_STOPWORDS.has(w.replace(/(es|e|en|er|n)$/, ''));
 }
 
+function foodBaseWord(w) {
+  if (FOOD_WORDS.has(w)) return w;
+  if (FOOD_SUFFIX.test(w)) return w;
+  const unumlaut = s => s.replace(/ö/g, 'o').replace(/ä/g, 'a').replace(/ü/g, 'u');
+  const dim = unumlaut(w.replace(/chen$/, ''));
+  const cands = [w.replace(/es$/, ''), w.replace(/s$/, ''), w.replace(/en$/, ''), w.replace(/n$/, ''), w.replace(/e$/, ''), dim ? dim + 'e' : ''];
+  return cands.find(c => c.length > 3 && FOOD_WORDS.has(c)) || null;
+}
+
 function isFoodWord(w) {
-  if (FOOD_WORDS.has(w) || FOOD_SUFFIX.test(w)) return true;
-  const cands = [w.replace(/es$/, ''), w.replace(/s$/, ''), w.replace(/en$/, ''), w.replace(/n$/, ''), w.replace(/e$/, '')];
-  return cands.some(c => c.length > 3 && FOOD_WORDS.has(c));
+  return !!foodBaseWord(w);
 }
 
 function foodSearchTerms(title) {
   const words = cleanSearchTitle(title).toLowerCase().split(/\s+/).filter(Boolean);
   const hitIdx = words.findIndex(w => !isStopWord(w) && isFoodWord(w));
   if (hitIdx >= 0) {
-    const food = words[hitIdx];
+    const food = foodBaseWord(words[hitIdx]) || words[hitIdx];
     const prev = words[hitIdx - 1];
     const pair = (hitIdx > 0 && prev && !isStopWord(prev) && prev.length > 2 ? prev + ' ' : '') + food;
     return [pair, food];
@@ -2030,7 +2037,7 @@ const COMMONS_TTL_OK = 7 * 24 * 3600e3;
 const COMMONS_TTL_EMPTY = 24 * 3600e3;
 
 try {
-  const stored = JSON.parse(localStorage.getItem('commons-img-cache-v2') || '{}');
+  const stored = JSON.parse(localStorage.getItem('commons-img-cache-v3') || '{}');
   for (const [k, v] of Object.entries(stored)) {
     if (v && Array.isArray(v.urls)) commonsCache.set(k, v);
   }
@@ -2052,7 +2059,7 @@ function cacheSet(key, urls) {
   try {
     const obj = {};
     for (const [k, v] of commonsCache) obj[k] = v;
-    localStorage.setItem('commons-img-cache-v2', JSON.stringify(obj));
+    localStorage.setItem('commons-img-cache-v3', JSON.stringify(obj));
   } catch (e) { /* Speicher voll – egal */ }
 }
 
