@@ -31,6 +31,12 @@ Lies sie, bevor du Änderungen an `index.html` machst. Die Feature-Sicht für di
 - **Bilder:** Wikimedia-Commons-API (`origin=*`, CORS offen). Englische Suchbegriffe (`en`) treffen deutlich besser als deutsche Mehrwort-Suchen. Fallback-Kette en → q → erstes Wort; Fehlversuche werden nicht negativ gecacht; Anfragen gestaffelt. Emoji-Kachel als Fallback, Foto nur bei `onload` darüberlegen.
 - **Likes:** eigene Liste (`ideaLikes`/`saveIdeaLikes`), Toggle durch erneutes Klicken; 👎 entfernt den Like. Migration alter 👍-Bewertungen passiert in `ideaLikes()`. Gelikte Titel, die nicht mehr im Katalog sind, werden in der Merkliste still übersprungen. Likes gewichten außerdem den Score **ähnlicher Kataloggerichte**: `likedIdeaWords()` sammelt Tags + Suchwörter der gelikten Ideen, deren Matches in `dailyIdeas()` als Bonus zählen. Bewusst **keine** vollautomatische Katalog-Erweiterung per Like (Nonsens-Risiko) – der Katalog wird manuell kuratiert.
 
+## 🍰 Süß/Herzhaft-Kategorien
+
+- Zwei Buttons im Header-Hauptmenü (`#btn-cat-suess`, `#btn-cat-herzhaft`) filtern die Startseite; Klick aktiviert, erneuter Klick löst. Zustand in `activeCategory` ('' | 'suess' | 'herzhaft'), „✕ Filter löschen“ setzt mit zurück.
+- **Keine eigenen Daten!** Die Kategorie wird aus den Tags abgeleitet: `recipeCategory(r)` prüft Tags gegen `SWEET_TAG_WORDS` (Nachtisch, Dessert, Kuchen, Muffins …) und `SAVORY_TAG_WORDS` (Hauptgericht, Suppe, Auflauf …). Matching: Tags werden per `normTag()` normalisiert (kleingeschrieben, ä→ae, ö→oe, ü→ue, ß→ss), dann Teilstring-Match; Süß gewinnt bei beiden Treffern. Rezepte ohne passenden Tag erscheinen nur in „Alle“ (bzw. unter keiner Kategorie).
+- Neue Kategorien-Rezepte brauchen also nur einen passenden Tag – im Formular tauchen „Hauptgericht“/„Nachtisch“ nach erstmaliger Verwendung in den Tag-Chips auf.
+
 ## 👨‍🍳 Kochansicht
 
 - Button „👨‍🍳 Kochansicht“ im Rezept-Detail öffnet ein Vollbild-Overlay (`#cook-view`, KEIN `<dialog>` – das läge über dem Dialog im Top-Layer; deshalb schließt `openCookView` den Detail-Dialog). „✕ Schließen“ zurück zur App. Kopf: eigene Button-Zeile (`#cook-reset`, `#cook-close`, klein, rechtsbündig, sticky) **über** dem Titel (`#cook-title`) – auf dem Handy passen sonst „Schließen“ und „Zurücksetzen“ nicht neben den Titel.
