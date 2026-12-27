@@ -961,9 +961,15 @@ function openCookView(id) {
   const r = recipes.find(x => x.id === id);
   if (!r) return;
   cookRecipeId = id;
+  if (!detailServings) detailServings = r.servings;
   document.getElementById('cook-title').textContent = r.title;
+  const factor = r.servings && detailServings ? detailServings / r.servings : 1;
   document.getElementById('cook-ing').innerHTML = r.ingredients
-    .map(i => `<li>${esc(i.amount)} ${esc(i.unit)} ${esc(i.name)}</li>`).join('');
+    .map(i => {
+      const num = parseFloat(String(i.amount).replace(',', '.'));
+      const scaled = isNaN(num) ? i.amount : formatAmount(num * factor);
+      return `<li>${scaled} ${esc(i.unit)} ${esc(i.name)}</li>`;
+    }).join('');
   const stepsBox = document.getElementById('cook-steps');
   stepsBox.innerHTML = '';
   const done = cookDoneSet(id);
@@ -1002,8 +1008,10 @@ function openCookView(id) {
 function closeCookView() {
   cookView.classList.add('hidden');
   document.body.style.overflow = '';
+  const id = cookRecipeId;
   cookRecipeId = null;
   keepScreenAwake(false);
+  if (id) openDetail(id);
 }
 
 document.getElementById('cook-close').onclick = closeCookView;
