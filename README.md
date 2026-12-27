@@ -27,6 +27,7 @@ Eine einzige HTML-Datei zum Verwalten eigener Rezepte – ohne Build, ohne Serve
 - **Rezeptansicht** – auf dem Handy fast ganzer Bildschirm, deutlicher „✕ Schließen"-Button, Anzeige des Datums, an dem das Rezept hinzugefügt wurde
 - **🔗 Originalrezept-Link** – optionales Feld in jedem Rezept; beim Link-Import wird die Quell-URL automatisch eingetragen, in der Detailansicht öffnet ein Klick die Original-Seite
 - **Notizen** – freies Notizfeld pro Rezept für Anpassungen und Erfahrungen
+- **📄 Word/PDF übernehmen** – im Formular „Neues Rezept": Word- (.docx) oder PDF-Datei auswählen, Titel, Portionen, Zutaten und Zubereitung werden automatisch ins Formular gefüllt (gescannte PDFs laufen durch die Bild-Texterkennung); danach kurz prüfen und speichern
 - **→ Bring! senden** – fertige Einkaufsliste auf einen Rutsch kopieren/teilen oder **Artikel-für-Artikel-Modus**: jeder Artikel ist ein Button, ein Tipp kopiert genau ihn – zum schnellen Nacheinander-Einfügen in Bring!
 - **Versionszeile** – unten auf der Seite steht der aktuelle Stand („PR #86 · Datum“), verlinkt auf die Merge-Historie auf GitHub – so sieht man auf einen Blick, welche PRs auf der Seite live sind
 - **Export/Import** – alles als JSON-Datei sichern oder übertragen
