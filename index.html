@@ -580,6 +580,8 @@ let activeCategory = '';
 let shopList = [];
 let pendingImages = [];
 let detailServings = 0;
+let detailRecipeId = null;
+let suppressDetailServingsReset = false;
 
 function load() {
   const saved = localStorage.getItem(STORAGE_KEY);
@@ -817,7 +819,10 @@ function relatedLinks(r) {
 function openDetail(id) {
   const r = recipes.find(x => x.id === id);
   if (!r) return;
-  detailServings = r.servings;
+  if (detailRecipeId !== id) {
+    detailRecipeId = id;
+    detailServings = r.servings;
+  }
   document.getElementById('detail-body').innerHTML = `
     <div class="dialog-head"><h2>${esc(r.title)}</h2>
       <div style="display:flex;gap:.4rem;flex-wrap:wrap">
@@ -834,7 +839,8 @@ function openDetail(id) {
     <h4>Zutaten</h4>
     ${r.servings ? `<div class="scale-box">
       <label for="detail-servings" style="font-size:.9rem">Portionen:</label>
-      <input id="detail-servings" type="number" min="1" max="50" value="${r.servings}">
+      <input id="detail-servings" type="number" min="1" max="50" value="${detailServings || r.servings}">
+      <button type="button" id="detail-servings-reset" title="Auf Original zurücksetzen" style="font-size:.85rem;padding:.2rem .5rem;cursor:pointer;">↺</button>
       <span style="color:var(--muted);font-size:.85rem">Mengen werden automatisch umgerechnet</span>
     </div>` : ''}
     <ul id="detail-ing"></ul>
@@ -857,6 +863,12 @@ function openDetail(id) {
   const ds = document.getElementById('detail-servings');
   if (ds) ds.oninput = e => {
     detailServings = Math.max(1, +e.target.value || r.servings);
+    renderDetailIngredients(r);
+  };
+  const dsReset = document.getElementById('detail-servings-reset');
+  if (dsReset) dsReset.onclick = () => {
+    detailServings = r.servings;
+    if (ds) ds.value = r.servings;
     renderDetailIngredients(r);
   };
   renderDetailIngredients(r);
@@ -1001,6 +1013,7 @@ function openCookView(id) {
   document.body.style.overflow = 'hidden';
   cookView.classList.remove('hidden');
   cookView.scrollTop = 0;
+  suppressDetailServingsReset = true;
   detailDialog.close();
   keepScreenAwake(true);
 }
@@ -1025,6 +1038,7 @@ function editRecipe(id) {
   const r = recipes.find(x => x.id === id);
   if (!r) return;
   formReturnToDetail = id;
+  suppressDetailServingsReset = true;
   detailDialog.close();
   openForm(r);
 }
@@ -2411,6 +2425,14 @@ likesDialog.addEventListener('click', e => { if (e.target === likesDialog) likes
 
 detailDialog.addEventListener('click', e => {
   if (e.target === detailDialog) detailDialog.close();
+});
+detailDialog.addEventListener('close', () => {
+  if (suppressDetailServingsReset) {
+    suppressDetailServingsReset = false;
+    return;
+  }
+  detailServings = 0;
+  detailRecipeId = null;
 });
 
 const urlDialog = document.getElementById('url-dialog');
