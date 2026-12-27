@@ -8,7 +8,12 @@ Lies sie, bevor du Änderungen an `index.html` machst. Die Feature-Sicht für di
 - **Eine einzige `index.html`** (statisch, ~2500 Zeilen): keine Build-Schritte, keine Abhängigkeiten, kein Backend.
 - Live unter https://marion1232.github.io/Rezeptsammlung/ – GitHub Pages baut `main` nach jedem Merge in **~1 Minute** neu.
 - Die Nutzerin (Marion, nicht-technisch) **merged PRs selbst** mit einem „Merge pull request"-Klick und testet danach. Kommunikation auf Deutsch.
-- Wichtig gelernt: **PRs erst als fertig melden, wenn alles committet und gepusht ist.** Nachbesserungen bekommen einen eigenen neuen PR (eigene Nummer, eigener Branch), nie still denselben.
+
+## PR-Disziplin (gelernt Dez. 2026)
+- **PRs erst als fertig melden, wenn alles committet und gepusht ist.** Nachbesserungen bekommen einen eigenen neuen PR (eigene Nummer, eigener Branch), nie still denselben.
+- **Vor jedem Push auf einen bestehenden Branch den PR-Status prüfen**: `gh pr view <Nr> --json state`. Ist der PR gemerged/geschlossen, ist der Branch beendet – neue Änderungen immer auf einem **neuen Branch von `origin/main`**, niemals auf den alten Branch pushen.
+- Nach einem Merge gehört kein Commit mehr auf den alten Branch (wäre verwaist: nicht in `main`, nicht in einem offenen PR).
+- Jede Push-/PR-Aktion vorher ankündigen und danach explizit melden, was gepusht wurde. Bei Unsicherheit über den PR-Status kurz nachfragen statt raten.
 
 ## Architektur & Datenhaltung
 
