@@ -82,6 +82,8 @@ Lies sie, bevor du Änderungen an `index.html` machst. Die Feature-Sicht für di
 4. **Doppelte Definitionen beim Ausschneiden von Codeblöcken für Tests:** Funktionen wie `currentSeason` liegen zwischen anderen Markern – beim Extrahieren für Node-Simulationen auf Doppel-Vorkommen achten (Brace-Matching-Extraktor statt fester Zeilenzahlen verwenden).
 5. **Externe Dienste:** Commons und r.jina.ai sind rate-limitiert → Staffelung (Timeouts/`sleepMs`), Retry, keine Negativ-Caches, fehlertolerant bleiben (Link-Import meldet einen blockierten Abruf statt Müll zu liefern; r.jina.ai wird nur noch für den Link-Import genutzt).
 
+6. **CSS-Klammer-Balance prüfen (Standard-Check nach jeder CSS-Änderung!):** Eine vergessene `}` macht alle Folge-Regeln zu „nur mobil" oder lässt sie komplett fallen – auf dem Handy fiel es tagelang nicht auf, am Desktop fehlten plötzlich `.menu-items`-Verstecken und das ganze `#cook-view`-Styling (Bug Dez. 2026: leere `@media`-Zeile aus PR #68). Check: Python über den `<style>`-Block, `style.count('{') - style.count('}')` muss **0** sein.
+
 ## Konventionen
 
 - Sprache der UI und Commits: Deutsch. Commit-Stil: kurzer prägnanter Satz, Themenbereich vorangestellt („Web-Ideen: …", „OCR-Import: …").
