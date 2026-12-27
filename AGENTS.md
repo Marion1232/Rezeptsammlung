@@ -5,7 +5,7 @@ Lies sie, bevor du Änderungen an `index.html` machst. Die Feature-Sicht für di
 
 ## Was dieses Projekt ist
 
-- **Eine einzige `index.html`** (statisch, ~2500 Zeilen): keine Build-Schritte, keine Abhängigkeiten, kein Backend.
+- **Eine einzige `index.html`** (statisch, ~2700 Zeilen): keine Build-Schritte, keine Abhängigkeiten, kein Backend.
 - Live unter https://marion1232.github.io/Rezeptsammlung/ – GitHub Pages baut `main` nach jedem Merge in **~1 Minute** neu.
 - Die Nutzerin (Marion, nicht-technisch) **merged PRs selbst** mit einem „Merge pull request"-Klick und testet danach. Kommunikation auf Deutsch.
 
@@ -46,8 +46,13 @@ Lies sie, bevor du Änderungen an `index.html` machst. Die Feature-Sicht für di
 ## 👨‍🍳 Kochansicht
 
 - Button „👨‍🍳 Kochansicht“ im Rezept-Detail öffnet ein Vollbild-Overlay (`#cook-view`, KEIN `<dialog>` – das läge über dem Dialog im Top-Layer; deshalb schließt `openCookView` den Detail-Dialog). „✕ Schließen“ zurück zur App. Kopf: eigene Button-Zeile (`#cook-reset`, `#cook-close`, klein, rechtsbündig, sticky) **über** dem Titel (`#cook-title`) – auf dem Handy passen sonst „Schließen“ und „Zurücksetzen“ nicht neben den Titel.
-- Zutaten als Liste (Original-Mengen, keine Skalierung), Zubereitungsschritte als große abhakbare Zeilen (Checkbox + Durchstreichen). Häkchen bleiben pro Rezept im `localStorage` (`COOK_KEY`) gespeichert; „🔄 Zurücksetzen“ (Reset-Button im Kopf, `#cook-reset`) löscht alle Häkchen des Rezepts und rendert neu (ruft `openCookView` erneut auf).
+- Zutaten als Liste mit **umgerechneten Mengen** (Faktor aus `detailServings`, wie in der Rezeptansicht – seit PR #76/#79; früher Original-Mengen), darunter die Portionsanzeige `#cook-servings` („🍽 X Portionen“, nur wenn `r.servings` gesetzt – PR #80). Zubereitungsschritte als große abhakbare Zeilen (Checkbox + Durchstreichen). Häkchen bleiben pro Rezept im `localStorage` (`COOK_KEY`) gespeichert; „🔄 Zurücksetzen“ (Reset-Button im Kopf, `#cook-reset`) löscht alle Häkchen des Rezepts und rendert neu (ruft `openCookView` erneut auf).
+- „✕ Schließen“ (**`closeCookView`**) kehrt seit PR #76 zurück in die **Rezeptansicht** (`openDetail(id)`), nicht zur App. `openCookView` setzt nur dann `detailServings`, wenn keiner gesetzt ist; die Umrechnung bleibt über Kochansicht ↔ Rezeptansicht erhalten (`detailServings` wird pro Rezept getrackt, Reset nur beim Schließen des Rezept-Dialogs bzw. über den ↺-Button im Mengenumrechner – PR #79).
 - Bildschirm-Wachhalten über die **Wake Lock API** (`navigator.wakeLock.request('screen')`) in `keepScreenAwake()`; nach Tab-Wechsel wird sie über `visibilitychange` neu angefordert. Browser ohne Wake Lock (z. B. älteres iOS-Safari) ignorieren das still – Feature funktioniert trotzdem.
+
+## 💡 Vorschläge (Rezept-Dialog)
+
+- „💡 Vorschläge“ schlägt Rezepte vor, die lange nicht gekocht wurden – **seit PR #77 nur Herzhaft-Rezepte** (Kategorie `herzhaft`); Süß-Rezepte werden nicht vorgeschlagen.
 
 ## 📸 OCR-/Screenshot-Import
 
