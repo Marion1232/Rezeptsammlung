@@ -292,6 +292,7 @@
   .cook-actions { display: flex; justify-content: flex-end; gap: .4rem; position: sticky; top: 0; background: var(--bg); padding: .35rem 0; }
   #cook-close, #cook-reset { font-size: .88rem; padding: .35rem .7rem; }
   #cook-title { margin: .5rem 0 .4rem; font-size: 1.3rem; }
+  .cook-servings { margin: 0 0 .8rem; color: var(--muted); font-size: .95rem; }
   .cook-sec { margin-bottom: 1.5rem; }
   .cook-sec h3 { margin: 0 0 .5rem; }
   #cook-ing li { font-size: 1.1rem; line-height: 1.8; }
@@ -544,6 +545,7 @@
     <button id="cook-close">✕ Schließen</button>
   </div>
   <h2 id="cook-title"></h2>
+  <p id="cook-servings" class="cook-servings"></p>
   <div class="cook-sec">
     <h3>Zutaten</h3>
     <ul id="cook-ing"></ul>
@@ -975,6 +977,13 @@ function openCookView(id) {
   cookRecipeId = id;
   if (!detailServings) detailServings = r.servings;
   document.getElementById('cook-title').textContent = r.title;
+  const servingsEl = document.getElementById('cook-servings');
+  if (r.servings) {
+    servingsEl.textContent = `🍽 ${detailServings || r.servings} Portionen`;
+    servingsEl.style.display = '';
+  } else {
+    servingsEl.style.display = 'none';
+  }
   const factor = r.servings && detailServings ? detailServings / r.servings : 1;
   document.getElementById('cook-ing').innerHTML = r.ingredients
     .map(i => {
