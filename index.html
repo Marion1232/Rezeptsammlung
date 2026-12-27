@@ -314,6 +314,7 @@
   .cook-timer-bar-row { display: flex; align-items: center; gap: .4rem; }
   .cook-timer-bar-row button { background: transparent; border: none; padding: 0 .2rem; font-size: .9rem; font-family: inherit; cursor: pointer; }
   .cook-timer-bar-row .src { color: var(--muted); font-size: .8rem; margin-left: auto; }
+  .cook-timer-bar-row.jump { cursor: pointer; }
   .version-line { text-align: center; color: var(--muted); font-size: .8rem; margin: 2rem 0 1.5rem; }
   .version-line a { color: var(--accent-dark); text-decoration: none; }
   .version-line a:hover { text-decoration: underline; }
@@ -388,7 +389,7 @@
     </div>
     <div id="shop-items"></div>
   </section>
-  <p class="version-line">🍲 Rezeptesammlung · Stand: <a href="https://github.com/Marion1232/Rezeptsammlung/commits/main" target="_blank" rel="noopener" title="Zeigt die Merge-Historie – die obersten PRs sind auf dieser Seite live">PR #90</a> · 27.12.2026</p>
+  <p class="version-line">🍲 Rezeptesammlung · Stand: <a href="https://github.com/Marion1232/Rezeptsammlung/commits/main" target="_blank" rel="noopener" title="Zeigt die Merge-Historie – die obersten PRs sind auf dieser Seite live">PR #91</a> · 27.12.2026</p>
 </main>
 
 <dialog id="bring-dialog">
@@ -987,10 +988,12 @@ function cookStepTime(text) {
   let best = null, m;
   COOK_TIME_RE.lastIndex = 0;
   while ((m = COOK_TIME_RE.exec(text))) {
-    const cands = [m[1], m[2]].filter(Boolean).map(n => cookTimeSeconds(n, m[3])).filter(Boolean);
-    if (!cands.length) continue;
-    const secs = Math.min(...cands);
-    if (secs >= 30 && (!best || secs < best.secs)) best = { secs, label: m[0].trim() };
+    const pairs = [m[1], m[2]].filter(Boolean)
+      .map(n => [n, cookTimeSeconds(n, m[3])])
+      .filter(([, s]) => s);
+    if (!pairs.length) continue;
+    const [numStr, secs] = pairs.reduce((a, b) => (b[1] < a[1] ? b : a));
+    if (secs >= 30 && (!best || secs < best.secs)) best = { secs, label: `${numStr}${m[3]}` };
   }
   return best;
 }
@@ -1188,6 +1191,12 @@ function renderCookTimerBar() {
     const t = cookTimers[key];
     const rowEl = document.createElement('div');
     rowEl.className = 'cook-timer-bar-row';
+    const rid = key.split(':')[0];
+    if (rid && rid !== cookRecipeId && recipes.some(r => r.id === rid)) {
+      rowEl.classList.add('jump');
+      rowEl.title = 'Klick: zu diesem Rezept springen';
+      rowEl.onclick = () => openCookView(rid);
+    }
     const label = document.createElement('span');
     label.textContent = t.done ? `⏰ Fertig! ${t.label}` : `⏱ ${fmtCookClock(cookTimerRemaining(key))} ${t.label}`;
     const b = document.createElement('button');
@@ -1313,6 +1322,7 @@ function openCookView(id) {
   suppressDetailServingsReset = true;
   detailDialog.close();
   keepScreenAwake(true);
+  renderCookTimerBar();
 }
 
 function closeCookView() {
