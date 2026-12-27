@@ -89,4 +89,5 @@ Lies sie, bevor du Änderungen an `index.html` machst. Die Feature-Sicht für di
 - Sprache der UI und Commits: Deutsch. Commit-Stil: kurzer prägnanter Satz, Themenbereich vorangestellt („Web-Ideen: …", „OCR-Import: …").
 - Branches: `vibe/<slug>-<suffix>` (Suffix der jeweiligen Sitzung, z. B. `04b7f4`).
 - Keine neuen Dependencies ohne zwingenden Grund – das Projekt lebt davon, eine einzige Datei zu sein.
+- **Versionszeile pflegen:** Jeder PR setzt die `.version-line` am Ende von `<main>` auf seine eigene PR-Nummer + Datum („Stand: PR #86 · 27.12.2026“). Der Link dahinter zeigt auf die Commit-Historie – so sieht Marion direkt, welche PRs auf der Seite live sind. Nach jeder CSS-Änderung: Brace-Balance-Check (Stolperfalle „CSS-Klammer-Balance“).
 - Alles, was dauerhaft sein soll, gehört in `main` (gemergte PRs) oder in diese Datei – nicht in Sitzungs-Sandkästen.
