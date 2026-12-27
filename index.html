@@ -192,6 +192,7 @@
   .shop-item input[type="checkbox"] { width: 1.1rem; height: 1.1rem; }
   .shop-item.checked span { text-decoration: line-through; color: var(--muted); }
   .shop-item .src { color: var(--muted); font-size: .8rem; margin-left: auto; }
+  .shop-aisle { font-weight: 600; font-size: .9rem; margin: .9rem 0 .3rem; color: var(--ink); }
   .hidden { display: none !important; }
   .ocr-img { max-width: 100%; max-height: 220px; border-radius: 8px; margin: .6rem 0; }
   .ocr-status { color: var(--muted); font-size: .9rem; margin: .5rem 0; }
@@ -381,7 +382,7 @@
     </div>
     <div id="shop-items"></div>
   </section>
-  <p class="version-line">🍲 Rezeptesammlung · Stand: <a href="https://github.com/Marion1232/Rezeptsammlung/commits/main" target="_blank" rel="noopener" title="Zeigt die Merge-Historie – die obersten PRs sind auf dieser Seite live">PR #88</a> · 27.12.2026</p>
+  <p class="version-line">🍲 Rezeptesammlung · Stand: <a href="https://github.com/Marion1232/Rezeptsammlung/commits/main" target="_blank" rel="noopener" title="Zeigt die Merge-Historie – die obersten PRs sind auf dieser Seite live">PR #89</a> · 27.12.2026</p>
 </main>
 
 <dialog id="bring-dialog">
@@ -1513,18 +1514,55 @@ document.getElementById('btn-shop-build').onclick = () => {
   buildShopList(entries);
 };
 
+const SHOP_AISLES = [
+  { id: 'gemuese', label: '🥬 Obst & Gemüse', words: ['apfel', 'äpfel', 'birne', 'banane', 'zitron', 'orange', 'beeren', 'himbeer', 'erdbeer', 'blaubeer', 'heidelbeer', 'johannisbeer', 'traube', 'pfirsich', 'pflaume', 'zwetschge', 'mango', 'melone', 'kiwi', 'ananas', 'zwiebel', 'schalotte', 'knoblauch', 'karotte', 'möhre', 'kartoffel', 'süßkartoffel', 'tomaten', 'paprika', 'gurke', 'zucchini', 'aubergine', 'salat', 'rucola', 'spinat', 'mangold', 'kohl', 'wirsing', 'brokkoli', 'blumenkohl', 'porree', 'lauch', 'sellerie', 'radieschen', 'rettich', 'rüben', 'kürbis', 'fenchel', 'pilze', 'champign', 'pfifferling', 'steinpilz', 'bohnen', 'erbsen', 'mais', 'spargel', 'artischocke', 'ingwer', 'kräuter', 'petersilie', 'basilikum', 'schnittlauch', 'koriander', 'dill', 'avokado', 'zitronengras'] },
+  { id: 'milch', label: '🥛 Milchprodukte & Eier', words: ['milch', 'sahne', 'schmand', 'crème fraîche', 'creme fraiche', 'joghurt', 'jogurt', 'quark', 'butter', 'käse', 'gouda', 'edamer', 'parmesan', 'pecorino', 'mozzarella', 'feta', 'halloumi', 'mascarpone', 'ricotta', 'frischkäse', 'buttermilch', 'saure sahne', 'eier', 'pudding'] },
+  { id: 'kuehl', label: '🥩 Fleisch, Fisch & Tofu', words: ['fleisch', 'hack', 'rind', 'schwein', 'kalb', 'hähnchen', 'hähnchen', 'huhn', 'pute', 'speck', 'schinken', 'salami', 'wurst', 'lachs', 'fisch', 'forelle', 'kabeljau', 'dorade', 'thunfisch', 'garnelen', 'scampi', 'krabben', 'tofu', 'hummus'] },
+  { id: 'trocken', label: '🥫 Trockenware & Vorrat', words: ['mehl', 'zucker', 'vanillezucker', 'backpulver', 'hefe', 'salz', 'pfeffer', 'oregano', 'thymian', 'rosmarin', 'lorbeer', 'muskat', 'zimt', 'kurkuma', 'kreuzkümmel', 'nelken', 'kardamom', 'curry', 'chili', 'chilli', 'cayenne', 'brühe', 'bouillon', 'öl', 'essig', 'senf', 'ketchup', 'sojasauce', 'honig', 'marmelade', 'konfitüre', 'nutella', 'kakao', 'schokolade', 'schoko', 'nuss', 'nüsse', 'mandel', 'cashew', 'pistazie', 'pinienkern', 'sonnenblumenkern', 'kürbiskern', 'haferflocken', 'hafer', 'müsli', 'cornflakes', 'couscous', 'bulgur', 'quinoa', 'reis', 'risotto', 'nudeln', 'pasta', 'spaghetti', 'penne', 'fusilli', 'tagliatelle', 'lasagne', 'linsen', 'kichererbsen', 'paniermehl', 'semmelbrösel', 'tahini'] },
+];
+const SHOP_AISLE_OVERRIDES = [
+  ['paprikapulver', 'trocken'], ['chiliflocken', 'trocken'], ['chilipulver', 'trocken'], ['knoblauchgranulat', 'trocken'], ['zwiebelpulver', 'trocken'],
+  ['erdnussbutter', 'trocken'], ['kokosmilch', 'trocken'], ['passata', 'trocken'], ['passierte', 'trocken'], ['stückige', 'trocken'],
+  ['tomatenmark', 'trocken'], ['tomatenpüree', 'trocken'], ['tomatensaft', 'trocken'],
+];
+
+function shopAisle(item) {
+  const n = (item.name || '').toLowerCase();
+  const ov = SHOP_AISLE_OVERRIDES.find(([w]) => n.includes(w));
+  if (ov) return ov[1];
+  const a = SHOP_AISLES.find(a => a.words.some(w => n.includes(w)));
+  return a ? a.id : 'sonst';
+}
+
 function renderShopItems() {
   const box = document.getElementById('shop-items');
   box.innerHTML = shopList.length ? '' : '<p class="empty">Noch keine Liste erstellt.</p>';
-  shopList.forEach((item, idx) => {
-    const div = document.createElement('div');
-    div.className = 'shop-item' + (item.checked ? ' checked' : '');
-    div.innerHTML = `
-      <input type="checkbox" ${item.checked ? 'checked' : ''}>
-      <span>${item.amount || ''} ${esc(item.unit)} ${esc(item.name)}</span>
-      <span class="src">${esc(item.src.join(', '))}</span>`;
-    div.querySelector('input').onchange = e => { item.checked = e.target.checked; renderShopItems(); };
-    box.appendChild(div);
+  if (!shopList.length) return;
+  const groups = new Map();
+  shopList.forEach(item => {
+    const id = shopAisle(item);
+    if (!groups.has(id)) groups.set(id, []);
+    groups.get(id).push(item);
+  });
+  const order = [...SHOP_AISLES.map(a => a.id), 'sonst'];
+  order.forEach(id => {
+    const items = groups.get(id);
+    if (!items || !items.length) return;
+    const label = id === 'sonst' ? '🧺 Sonstiges' : SHOP_AISLES.find(a => a.id === id).label;
+    const head = document.createElement('div');
+    head.className = 'shop-aisle';
+    head.textContent = label;
+    box.appendChild(head);
+    items.forEach(item => {
+      const div = document.createElement('div');
+      div.className = 'shop-item' + (item.checked ? ' checked' : '');
+      div.innerHTML = `
+        <input type="checkbox" ${item.checked ? 'checked' : ''}>
+        <span>${item.amount || ''} ${esc(item.unit)} ${esc(item.name)}</span>
+        <span class="src">${esc(item.src.join(', '))}</span>`;
+      div.querySelector('input').onchange = e => { item.checked = e.target.checked; renderShopItems(); };
+      box.appendChild(div);
+    });
   });
 }
 

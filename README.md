@@ -13,7 +13,7 @@ Eine einzige HTML-Datei zum Verwalten eigener Rezepte – ohne Build, ohne Serve
 - **Dazu passt** – im Formular per Dropdown-Auswahl: gewählte Rezepte erscheinen als entfernbare Chips, Verlinkungen gelten automatisch in beide Richtungen
 - **Mengen-Umrechnung** – Portionsangabe optional; ist sie gesetzt, rechnet die Detailansicht Mengen automatisch um
 - **📅 Wochenplan** – Mo–So mit Rezept und Portionen füllen, per Knopfdruck daraus eine Einkaufsliste bauen
-- **🛒 Einkaufsliste** – Rezepte mit Portionen zusammenfassen, gleiche Zutaten werden addiert; abhakbar und druckbar
+- **🛒 Einkaufsliste** – Rezepte mit Portionen zusammenfassen, gleiche Zutaten werden addiert; abhakbar und druckbar; automatisch nach Laden-Abteilungen sortiert (Obst & Gemüse, Milchprodukte, …)
 - **Rezept per Foto/Screenshot hinzufügen** – Bild reinziehen oder Strg+V; Texterkennung (OCR, Deutsch) läuft direkt im Browser. Zeilen werden bereinigt und auf Plausibilität geprüft; ist die Erkennung insgesamt zu unsicher (z. B. dunkle, gestylte Rezeptkarten), bleiben die Felder leer statt Müll einzutragen
 - **👨‍🍳 Kochansicht** – Button im Rezept: blendet alles Unwichtige aus und zeigt Zutaten plus Zubereitung in großen Schritten zum Abhaken (Häkchen bleiben gespeichert, per „🔄 Zurücksetzen“ wieder löschen); Zeitangaben wie „30 Min.“ erscheinen als klickbarer Timer unterhalb des Schritts – mit Countdown, ±1/±5-Minuten-Korrektur, Stopptaste und Klingeln; der Bildschirm geht beim Kochen nicht mehr aus (sofern der Browser das unterstützt)
 - **Koch-Zähler & Vorschläge** – „🍳 Gekocht!"-Button zählt mit; „💡 Vorschläge" zeigt, was lange nicht mehr gekocht wurde
