@@ -349,6 +349,7 @@
     </div>
   </div>
   <input type="file" id="import-file" accept=".json" class="hidden">
+  <input type="file" id="doc-file" accept=".docx,.pdf" class="hidden">
 </header>
 
 <main>
@@ -390,7 +391,7 @@
     </div>
     <div id="shop-items"></div>
   </section>
-  <p class="version-line">🍲 Rezeptesammlung · Stand: <a href="https://github.com/Marion1232/Rezeptsammlung/commits/main" target="_blank" rel="noopener" title="Zeigt die Merge-Historie – die obersten PRs sind auf dieser Seite live">PR #99</a> · 27.12.2026</p>
+  <p class="version-line">🍲 Rezeptesammlung · Stand: <a href="https://github.com/Marion1232/Rezeptsammlung/commits/main" target="_blank" rel="noopener" title="Zeigt die Merge-Historie – die obersten PRs sind auf dieser Seite live">PR #100</a> · 27.12.2026</p>
 </main>
 
 <dialog id="bring-dialog">
@@ -457,6 +458,7 @@
           <button type="button" id="btn-ing-up" title="Verschiebt die Zutat, in der der Cursor steht, eine Zeile nach oben">↑ Zutat nach oben</button>
           <button type="button" id="btn-ing-down" title="Verschiebt die Zutat, in der der Cursor steht, eine Zeile nach unten">↓ Zutat nach unten</button>
           <button type="button" id="btn-form-ocr">📸 Text aus Bild ergänzen</button>
+          <button type="button" id="btn-form-doc" title="Liest ein Word- (.docx) oder PDF-Dokument aus und füllt Titel, Zutaten und Zubereitung – bitte danach prüfen">📄 Word/PDF übernehmen</button>
         </div>
       </div>
       <div class="field"><label>Zubereitung (eine Zeile = ein Schritt)</label>
@@ -2104,6 +2106,154 @@ document.getElementById('btn-ing-up').onclick = () => moveIngredientLine(-1);
 document.getElementById('btn-ing-down').onclick = () => moveIngredientLine(1);
 
 document.getElementById('btn-form-ocr').onclick = () => openOcrDialog('append');
+
+const docFile = document.getElementById('doc-file');
+const btnFormDoc = document.getElementById('btn-form-doc');
+btnFormDoc.onclick = () => docFile.click();
+docFile.onchange = async () => {
+  const file = docFile.files[0];
+  docFile.value = '';
+  if (!file) return;
+  const old = btnFormDoc.textContent;
+  btnFormDoc.disabled = true;
+  btnFormDoc.textContent = '⏳ Dokument lesen …';
+  try {
+    const paras = /\.pdf$/i.test(file.name)
+      ? await pdfParagraphs(await file.arrayBuffer())
+      : await docxParagraphs(await file.arrayBuffer());
+    const rec = parseDocRecipe(paras);
+    if (!rec.title && !rec.ingredients.length && !rec.steps.length) throw new Error('Kein Rezept im Dokument erkannt');
+    if (rec.title) form.title.value = rec.title;
+    if (rec.servings) form.servings.value = rec.servings;
+    if (rec.ingredients.length) form.ingredients.value = rec.ingredients.join('\n');
+    if (rec.steps.length) form.steps.value = rec.steps.join('\n');
+    alert(`Übernommen: ${rec.ingredients.length} Zutaten, ${rec.steps.length} Schritte${rec.servings ? ', ' + rec.servings + ' Portionen' : ''}${rec.title ? ' – „' + rec.title + '“' : ''}\nBitte kurz prüfen und anpassen, dann speichern.`);
+  } catch (err) {
+    alert('Dokument-Import fehlgeschlagen: ' + err.message);
+  } finally {
+    btnFormDoc.disabled = false;
+    btnFormDoc.textContent = old;
+  }
+};
+
+function docDecodeXml(s) {
+  return s.replace(/<w:tab[^>]*\/>/g, ' ')
+    .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'")
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(+n))
+    .replace(/&amp;/g, '&');
+}
+
+async function docxParagraphs(buf) {
+  const bytes = new Uint8Array(buf);
+  const dv = new DataView(buf);
+  let eocd = -1;
+  for (let i = bytes.length - 22; i >= 0; i--) {
+    if (bytes[i] === 0x50 && bytes[i + 1] === 0x4b && bytes[i + 2] === 0x05 && bytes[i + 3] === 0x06) { eocd = i; break; }
+  }
+  if (eocd < 0) throw new Error('Keine gültige Word-Datei (.docx) erkannt');
+  let count = dv.getUint16(eocd + 10, true);
+  let p = dv.getUint32(eocd + 16, true);
+  let target = null;
+  while (count-- > 0 && dv.getUint32(p, true) === 0x02014b50) {
+    const method = dv.getUint16(p + 10, true);
+    const csize = dv.getUint32(p + 20, true);
+    const nlen = dv.getUint16(p + 28, true), elen = dv.getUint16(p + 30, true), clen = dv.getUint16(p + 32, true);
+    const lho = dv.getUint32(p + 42, true);
+    const name = new TextDecoder().decode(bytes.subarray(p + 46, p + 46 + nlen));
+    if (name === 'word/document.xml') target = { method, csize, lho };
+    p += 46 + nlen + elen + clen;
+  }
+  if (!target) throw new Error('Kein Word-Inhalt gefunden – ist die Datei wirklich ein .docx?');
+  const nl = dv.getUint16(target.lho + 26, true), el = dv.getUint16(target.lho + 28, true);
+  const raw = bytes.subarray(target.lho + 30 + nl + el, target.lho + 30 + nl + el + target.csize);
+  let xml;
+  if (target.method === 0) {
+    xml = new TextDecoder().decode(raw);
+  } else if (target.method === 8 && typeof DecompressionStream !== 'undefined') {
+    xml = await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+  } else {
+    throw new Error('Der Browser kann die Datei nicht entpacken – bitte aktualisieren oder den Text direkt kopieren.');
+  }
+  return xml.split('</w:p>').map(px => {
+    const styleM = px.match(/w:pStyle w:val="([^"]+)"/);
+    const texts = [...px.matchAll(/<w:t(?:\s[^>]*)?>([\s\S]*?)<\/w:t>/g)].map(m => docDecodeXml(m[1]));
+    return { style: styleM ? styleM[1] : '', text: texts.join('').replace(/\s+/g, ' ').trim() };
+  }).filter(pp => pp.text);
+}
+
+let pdfJsReady = null;
+function ensurePdfJs() {
+  if (window.pdfjsLib) return Promise.resolve();
+  if (!pdfJsReady) {
+    pdfJsReady = new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js';
+      s.onload = resolve;
+      s.onerror = () => { pdfJsReady = null; reject(new Error('PDF-Leser konnte nicht geladen werden – Internetverbindung nötig.')); };
+      document.head.appendChild(s);
+    }).then(() => {
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+    });
+  }
+  return pdfJsReady;
+}
+
+async function pdfParagraphs(buf) {
+  await ensurePdfJs();
+  const pdf = await window.pdfjsLib.getDocument({ data: buf }).promise;
+  const paras = [];
+  for (let i = 1; i <= pdf.numPages; i++) {
+    const page = await pdf.getPage(i);
+    const tc = await page.getTextContent();
+    let line = '';
+    tc.items.forEach(it => {
+      line += it.str;
+      if (it.hasEOL) { if (line.trim()) paras.push({ style: '', text: line.trim() }); line = ''; }
+    });
+    if (line.trim()) paras.push({ style: '', text: line.trim() });
+  }
+  if (paras.map(pp => pp.text).join(' ').length >= 80) return paras;
+  await ensureTesseract();
+  const out = [];
+  for (let i = 1; i <= pdf.numPages; i++) {
+    const page = await pdf.getPage(i);
+    const vp = page.getViewport({ scale: Math.min(2, 1600 / page.getViewport({ scale: 1 }).width) });
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(vp.width);
+    canvas.height = Math.round(vp.height);
+    await page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
+    const { data } = await window.Tesseract.recognize(canvas, 'deu');
+    data.text.split('\n').forEach(l => { if (l.trim()) out.push({ style: '', text: l.trim() }); });
+  }
+  return out;
+}
+
+const DOC_STEP_WORDS = /^(?:schäl|wasch|schneid|würfel|hacke?|brat|dünst|köchel|koch|geb|gib|rühr|verrühr|back|erhitz|misch|aufkoch|zieh|ruhen|abkühl|marinier|bestreich|pürier|servier|anricht|vorheiz|abschmeck|hinzufüg|gare|lösch|ablösch|füll|streich|roll|schlage?|garnier|abdeck|abkochen|abtropf|zufüg|unterrühr|dazugeb|dazugef|auftei|beleg|knet|aufschla)/i;
+
+function parseDocRecipe(paras) {
+  const out = { title: '', servings: null, ingredients: [], steps: [] };
+  let mode = null;
+  paras.forEach((p, i) => {
+    const t = p.text;
+    if (/^zutaten/i.test(t) && t.length < 40) { mode = 'ing'; return; }
+    if (/^(zubereitung|anleitung|vorbereitung|so wird'?s gemacht|wegweiser)/i.test(t) && t.length < 40) { mode = 'steps'; return; }
+    const servM = t.match(/\b(\d{1,2})\s*(?:portionen|personen)\b/i) || t.match(/^für\s+(\d{1,2})\s*(?:personen|portionen)?\b/i);
+    if (servM && !out.servings && t.length < 60) {
+      out.servings = +servM[1];
+      if (mode === null) return;
+    }
+    if (!out.title && (i === 0 || /heading|berschrift/i.test(p.style)) && t.length < 80 && !ING_RE.test(t)) { out.title = t; return; }
+    const numbered = t.match(/^\d+[.)]\s*(.+)/);
+    if (numbered) { out.steps.push(numbered[1]); if (mode === null) mode = 'steps'; return; }
+    if (mode === 'ing') { out.ingredients.push(t); return; }
+    if (mode === 'steps') { out.steps.push(t); return; }
+    if (ING_RE.test(t) || AMOUNT_LIKE_RE.test(t)) { out.ingredients.push(t); return; }
+    if (DOC_STEP_WORDS.test(t) || t.split(/\s+/).slice(0, 4).some(w => DOC_STEP_WORDS.test(w)) || t.length > 60) { out.steps.push(t); mode = 'steps'; return; }
+    out.ingredients.push(t);
+  });
+  return out;
+}
 
 ocrDrop.onclick = () => ocrFile.click();
 ocrFile.onchange = () => { if (ocrFile.files[0]) runOcr(ocrFile.files[0]); ocrFile.value = ''; };
