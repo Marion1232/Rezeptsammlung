@@ -987,10 +987,12 @@ function cookStepTime(text) {
   let best = null, m;
   COOK_TIME_RE.lastIndex = 0;
   while ((m = COOK_TIME_RE.exec(text))) {
-    const cands = [m[1], m[2]].filter(Boolean).map(n => cookTimeSeconds(n, m[3])).filter(Boolean);
-    if (!cands.length) continue;
-    const secs = Math.min(...cands);
-    if (secs >= 30 && (!best || secs < best.secs)) best = { secs, label: m[0].trim() };
+    const pairs = [m[1], m[2]].filter(Boolean)
+      .map(n => [n, cookTimeSeconds(n, m[3])])
+      .filter(([, s]) => s);
+    if (!pairs.length) continue;
+    const [numStr, secs] = pairs.reduce((a, b) => (b[1] < a[1] ? b : a));
+    if (secs >= 30 && (!best || secs < best.secs)) best = { secs, label: `${numStr}${m[3]}` };
   }
   return best;
 }
