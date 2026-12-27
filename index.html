@@ -1521,12 +1521,12 @@ document.getElementById('btn-plan-clear').onclick = () => {
 document.getElementById('btn-suggest').onclick = () => {
   const box = document.getElementById('suggest-list');
   box.innerHTML = '';
-  const scored = recipes.map(r => {
+  const scored = recipes.filter(r => r.category === 'herzhaft').map(r => {
     const days = r.lastCooked ? Math.floor((Date.now() - new Date(r.lastCooked)) / 86400000) : 9999;
     return { r, days };
   }).sort((a, b) => b.days - a.days || (a.r.cookedCount || 0) - (b.r.cookedCount || 0)).slice(0, 3);
   if (!scored.length) {
-    box.innerHTML = '<p class="empty">Noch keine Rezepte vorhanden.</p>';
+    box.innerHTML = '<p class="empty">Noch keine Herzhaft-Rezepte vorhanden.</p>';
   } else {
     scored.forEach(({ r, days }) => {
       const div = document.createElement('div');
