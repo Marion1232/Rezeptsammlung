@@ -389,7 +389,7 @@
     </div>
     <div id="shop-items"></div>
   </section>
-  <p class="version-line">🍲 Rezeptesammlung · Stand: <a href="https://github.com/Marion1232/Rezeptsammlung/commits/main" target="_blank" rel="noopener" title="Zeigt die Merge-Historie – die obersten PRs sind auf dieser Seite live">PR #91</a> · 27.12.2026</p>
+  <p class="version-line">🍲 Rezeptesammlung · Stand: <a href="https://github.com/Marion1232/Rezeptsammlung/commits/main" target="_blank" rel="noopener" title="Zeigt die Merge-Historie – die obersten PRs sind auf dieser Seite live">PR #97</a> · 27.12.2026</p>
 </main>
 
 <dialog id="bring-dialog">
@@ -1143,7 +1143,6 @@ function cookTimerChip(key, secs, label) {
       chip.classList.add('running');
       chip.dataset.running = '1';
       chip.textContent = '⏱ ' + fmtCookClock(cookTimerRemaining(key));
-      chip.after(cookTimerCtrlSpan(key));
     }
   }
   return chip;
@@ -1301,6 +1300,7 @@ function openCookView(id) {
       const chip = cookTimerChip(key, secs, label);
       chip._secs = secs;
       trow.append(chip, cookTimerEditBtn(key, chip));
+      if (cookTimers[key] && !cookTimers[key].done) chip.after(cookTimerCtrlSpan(key));
       trow.onclick = e => e.stopPropagation();
       row.append(trow);
     }
