@@ -433,6 +433,8 @@
       <div class="field"><label>Zutaten (eine Zeile = eine Zutat; Menge und Einheit am Anfang werden automatisch erkannt, z. B. „200 g Mehl“ – „Salz“ reicht auch)</label>
         <textarea name="ingredients" rows="7"></textarea>
         <div style="display:flex;gap:.5rem;flex-wrap:wrap">
+          <button type="button" id="btn-ing-up" title="Verschiebt die Zutat, in der der Cursor steht, eine Zeile nach oben">↑ Zutat nach oben</button>
+          <button type="button" id="btn-ing-down" title="Verschiebt die Zutat, in der der Cursor steht, eine Zeile nach unten">↓ Zutat nach unten</button>
           <button type="button" id="btn-form-ocr">📸 Text aus Bild ergänzen</button>
         </div>
       </div>
@@ -1743,6 +1745,30 @@ function openOcrDialog(mode) {
 }
 
 document.getElementById('btn-ocr').onclick = () => openOcrDialog('new');
+function moveIngredientLine(dir) {
+  const ta = form.ingredients;
+  const pos = ta.selectionStart;
+  const lines = ta.value.split('\n');
+  let start = 0, idx = lines.findIndex(l => {
+    const end = start + l.length + 1;
+    if (pos < end) return true;
+    start = end;
+    return false;
+  });
+  if (idx === -1) idx = lines.length - 1;
+  const j = idx + dir;
+  if (j < 0 || j >= lines.length) return;
+  [lines[idx], lines[j]] = [lines[j], lines[idx]];
+  ta.value = lines.join('\n');
+  let caret = 0;
+  for (let k = 0; k < j; k++) caret += lines[k].length + 1;
+  ta.focus();
+  ta.setSelectionRange(caret, caret + lines[j].length);
+}
+
+document.getElementById('btn-ing-up').onclick = () => moveIngredientLine(-1);
+document.getElementById('btn-ing-down').onclick = () => moveIngredientLine(1);
+
 document.getElementById('btn-form-ocr').onclick = () => openOcrDialog('append');
 
 ocrDrop.onclick = () => ocrFile.click();
