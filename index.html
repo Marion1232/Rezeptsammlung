@@ -338,6 +338,7 @@
         <button id="btn-new">📝 Manuell anlegen</button>
         <button id="btn-ocr">📸 Foto-Import</button>
         <button id="btn-url">🔗 Link-Import</button>
+        <button id="btn-doc">📄 Word/PDF-Import</button>
       </div>
     </div>
     <div class="menu">
@@ -391,7 +392,7 @@
     </div>
     <div id="shop-items"></div>
   </section>
-  <p class="version-line">🍲 Rezeptesammlung · Stand: <a href="https://github.com/Marion1232/Rezeptsammlung/commits/main" target="_blank" rel="noopener" title="Zeigt die Merge-Historie – die obersten PRs sind auf dieser Seite live">PR #100</a> · 27.12.2026</p>
+  <p class="version-line">🍲 Rezeptesammlung · Stand: <a href="https://github.com/Marion1232/Rezeptsammlung/commits/main" target="_blank" rel="noopener" title="Zeigt die Merge-Historie – die obersten PRs sind auf dieser Seite live">PR #101</a> · 27.12.2026</p>
 </main>
 
 <dialog id="bring-dialog">
@@ -2110,6 +2111,7 @@ document.getElementById('btn-form-ocr').onclick = () => openOcrDialog('append');
 const docFile = document.getElementById('doc-file');
 const btnFormDoc = document.getElementById('btn-form-doc');
 btnFormDoc.onclick = () => docFile.click();
+document.getElementById('btn-doc').onclick = () => { openForm(null); docFile.click(); };
 docFile.onchange = async () => {
   const file = docFile.files[0];
   docFile.value = '';
