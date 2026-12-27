@@ -314,6 +314,7 @@
   .cook-timer-bar-row { display: flex; align-items: center; gap: .4rem; }
   .cook-timer-bar-row button { background: transparent; border: none; padding: 0 .2rem; font-size: .9rem; font-family: inherit; cursor: pointer; }
   .cook-timer-bar-row .src { color: var(--muted); font-size: .8rem; margin-left: auto; }
+  .cook-timer-bar-row.jump { cursor: pointer; }
   .version-line { text-align: center; color: var(--muted); font-size: .8rem; margin: 2rem 0 1.5rem; }
   .version-line a { color: var(--accent-dark); text-decoration: none; }
   .version-line a:hover { text-decoration: underline; }
@@ -1190,6 +1191,12 @@ function renderCookTimerBar() {
     const t = cookTimers[key];
     const rowEl = document.createElement('div');
     rowEl.className = 'cook-timer-bar-row';
+    const rid = key.split(':')[0];
+    if (rid && rid !== cookRecipeId && recipes.some(r => r.id === rid)) {
+      rowEl.classList.add('jump');
+      rowEl.title = 'Klick: zu diesem Rezept springen';
+      rowEl.onclick = () => openCookView(rid);
+    }
     const label = document.createElement('span');
     label.textContent = t.done ? `⏰ Fertig! ${t.label}` : `⏱ ${fmtCookClock(cookTimerRemaining(key))} ${t.label}`;
     const b = document.createElement('button');
@@ -1315,6 +1322,7 @@ function openCookView(id) {
   suppressDetailServingsReset = true;
   detailDialog.close();
   keepScreenAwake(true);
+  renderCookTimerBar();
 }
 
 function closeCookView() {
