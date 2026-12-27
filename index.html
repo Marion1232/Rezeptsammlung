@@ -301,7 +301,10 @@
   .cook-step { display: flex; gap: .7rem; align-items: flex-start; padding: .7rem .4rem; border-bottom: 1px solid var(--line); font-size: 1.12rem; line-height: 1.55; cursor: pointer; }
   .cook-step input { width: 1.45rem; height: 1.45rem; margin-top: .1rem; flex: none; accent-color: var(--accent); }
   .cook-step.done .cook-step-text { text-decoration: line-through; color: var(--muted); }
-  @media print { header, .toolbar, .badge-bar, button, .scale-box { display: none !important; } }
+  .version-line { text-align: center; color: var(--muted); font-size: .8rem; margin: 2rem 0 1.5rem; }
+  .version-line a { color: var(--accent-dark); text-decoration: none; }
+  .version-line a:hover { text-decoration: underline; }
+  @media print { header, .toolbar, .badge-bar, button, .scale-box, .version-line { display: none !important; } }
 </style>
 </head>
 <body>
@@ -372,6 +375,7 @@
     </div>
     <div id="shop-items"></div>
   </section>
+  <p class="version-line">🍲 Rezeptesammlung · Stand: <a href="https://github.com/Marion1232/Rezeptsammlung/commits/main" target="_blank" rel="noopener" title="Zeigt die Merge-Historie – die obersten PRs sind auf dieser Seite live">PR #86</a> · 27.12.2026</p>
 </main>
 
 <dialog id="bring-dialog">

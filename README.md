@@ -28,6 +28,7 @@ Eine einzige HTML-Datei zum Verwalten eigener Rezepte – ohne Build, ohne Serve
 - **🔗 Originalrezept-Link** – optionales Feld in jedem Rezept; beim Link-Import wird die Quell-URL automatisch eingetragen, in der Detailansicht öffnet ein Klick die Original-Seite
 - **Notizen** – freies Notizfeld pro Rezept für Anpassungen und Erfahrungen
 - **→ Bring! senden** – fertige Einkaufsliste auf einen Rutsch kopieren/teilen oder **Artikel-für-Artikel-Modus**: jeder Artikel ist ein Button, ein Tipp kopiert genau ihn – zum schnellen Nacheinander-Einfügen in Bring!
+- **Versionszeile** – unten auf der Seite steht der aktuelle Stand („PR #86 · Datum“), verlinkt auf die Merge-Historie auf GitHub – so sieht man auf einen Blick, welche PRs auf der Seite live sind
 - **Export/Import** – alles als JSON-Datei sichern oder übertragen
 
 ## Datenhaltung
