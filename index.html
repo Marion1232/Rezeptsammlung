@@ -298,12 +298,15 @@
   .cook-sec { margin-bottom: 1.5rem; }
   .cook-sec h3 { margin: 0 0 .5rem; }
   #cook-ing li { font-size: 1.1rem; line-height: 1.8; }
-  .cook-step { display: flex; gap: .7rem; align-items: flex-start; padding: .7rem .4rem; border-bottom: 1px solid var(--line); font-size: 1.12rem; line-height: 1.55; cursor: pointer; }
+  .cook-step { display: flex; flex-wrap: wrap; gap: .7rem; align-items: flex-start; padding: .7rem .4rem; border-bottom: 1px solid var(--line); font-size: 1.12rem; line-height: 1.55; cursor: pointer; }
   .cook-step input { width: 1.45rem; height: 1.45rem; margin-top: .1rem; flex: none; accent-color: var(--accent); }
   .cook-step.done .cook-step-text { text-decoration: line-through; color: var(--muted); }
-  .cook-timer { display: inline-block; margin: .15rem 0 .15rem .4rem; background: #f1ebe1; border-radius: 999px; padding: .1rem .6rem; font-size: .85rem; font-family: inherit; color: var(--ink); }
+  .cook-timer-row { flex-basis: 100%; display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; margin-top: .15rem; }
+  .cook-timer { display: inline-block; background: #f1ebe1; border-radius: 999px; padding: .15rem .7rem; font-size: .9rem; font-family: inherit; color: var(--ink); }
   .cook-timer.running { background: var(--accent); color: #fff; }
   .cook-timer.done { background: #3a7d44; color: #fff; }
+  .cook-timer-ctrls { display: inline-flex; gap: .25rem; }
+  .cook-timer-ctrls button { background: #f1ebe1; border: none; border-radius: 999px; padding: .15rem .45rem; font-size: .8rem; font-family: inherit; color: var(--ink); cursor: pointer; }
   .version-line { text-align: center; color: var(--muted); font-size: .8rem; margin: 2rem 0 1.5rem; }
   .version-line a { color: var(--accent-dark); text-decoration: none; }
   .version-line a:hover { text-decoration: underline; }
@@ -378,7 +381,7 @@
     </div>
     <div id="shop-items"></div>
   </section>
-  <p class="version-line">🍲 Rezeptesammlung · Stand: <a href="https://github.com/Marion1232/Rezeptsammlung/commits/main" target="_blank" rel="noopener" title="Zeigt die Merge-Historie – die obersten PRs sind auf dieser Seite live">PR #87</a> · 27.12.2026</p>
+  <p class="version-line">🍲 Rezeptesammlung · Stand: <a href="https://github.com/Marion1232/Rezeptsammlung/commits/main" target="_blank" rel="noopener" title="Zeigt die Merge-Historie – die obersten PRs sind auf dieser Seite live">PR #88</a> · 27.12.2026</p>
 </main>
 
 <dialog id="bring-dialog">
@@ -968,43 +971,86 @@ function cookTimeSeconds(numStr, unit) {
   return Math.round(num * 60);
 }
 
-function cookTimerBtn(seconds, label) {
-  const btn = document.createElement('button');
-  btn.type = 'button';
-  btn.className = 'cook-timer';
-  btn.textContent = '⏱ ' + label;
-  btn.title = 'Klick: Timer starten';
-  btn.onclick = e => {
-    e.stopPropagation();
-    startCookTimer(btn, seconds, label);
-  };
-  return btn;
+function fmtCookClock(secs) {
+  const m = Math.floor(secs / 60), s = secs % 60;
+  return `${m}:${String(s).padStart(2, '0')}`;
 }
 
-function startCookTimer(btn, seconds, label) {
-  if (btn.dataset.running) return;
-  btn.dataset.running = '1';
-  btn.classList.add('running');
+function cookStepTime(text) {
+  let best = null, m;
+  COOK_TIME_RE.lastIndex = 0;
+  while ((m = COOK_TIME_RE.exec(text))) {
+    const secs = cookTimeSeconds(m[1], m[2]);
+    if (secs && secs >= 30 && (!best || secs < best.secs)) best = { secs, label: m[0].trim() };
+  }
+  return best;
+}
+
+function cookTimerChip(seconds, label) {
+  const chip = document.createElement('button');
+  chip.type = 'button';
+  chip.className = 'cook-timer';
+  chip.textContent = '⏱ ' + label;
+  chip.title = 'Klick: Timer starten';
+  chip.onclick = e => {
+    e.stopPropagation();
+    startCookTimer(chip, seconds, label);
+  };
+  return chip;
+}
+
+function startCookTimer(chip, seconds, label) {
+  if (chip.dataset.running) return;
+  chip.dataset.running = '1';
+  chip.classList.add('running');
   let remaining = seconds;
+  let iv = null;
+  const show = () => { chip.textContent = '⏱ ' + fmtCookClock(remaining); };
+  const mkBtn = (txt, fn, title) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = txt;
+    b.title = title;
+    b.onclick = e => { e.stopPropagation(); fn(); };
+    return b;
+  };
+  const stop = () => {
+    if (iv) clearInterval(iv);
+    ctrls.remove();
+    chip.textContent = '⏱ ' + label;
+    chip.classList.remove('running', 'done');
+    delete chip.dataset.running;
+  };
   const finish = () => {
-    btn.textContent = '⏰ Fertig!';
-    btn.classList.add('done');
+    if (iv) clearInterval(iv);
+    ctrls.remove();
+    chip.textContent = '⏰ Fertig!';
+    chip.classList.add('done');
     cookBeep();
-    setTimeout(() => {
-      btn.textContent = '⏱ ' + label;
-      btn.classList.remove('running', 'done');
-      delete btn.dataset.running;
-    }, 30000);
+    setTimeout(stop, 30000);
   };
+  const adjust = delta => {
+    remaining = Math.max(0, remaining + delta);
+    show();
+  };
+  const ctrls = document.createElement('span');
+  ctrls.className = 'cook-timer-ctrls';
+  ctrls.append(
+    mkBtn('−5′', () => adjust(-300), '5 Minuten weniger'),
+    mkBtn('−1′', () => adjust(-60), '1 Minute weniger'),
+    mkBtn('+1′', () => adjust(60), '1 Minute mehr'),
+    mkBtn('+5′', () => adjust(300), '5 Minuten mehr'),
+    mkBtn('⏹', stop, 'Timer stoppen')
+  );
+  chip.after(ctrls);
   const tick = () => {
-    if (remaining <= 0) { clearInterval(iv); finish(); return; }
-    const m = Math.floor(remaining / 60), s = remaining % 60;
-    btn.textContent = `⏱ ${m}:${String(s).padStart(2, '0')}`;
     remaining--;
+    if (remaining <= 0) { finish(); return; }
+    show();
   };
-  const iv = setInterval(tick, 1000);
+  iv = setInterval(tick, 1000);
   cookTimerIntervals.push(iv);
-  tick();
+  show();
 }
 
 function cookBeep() {
@@ -1019,20 +1065,6 @@ function cookBeep() {
       o.start(ctx.currentTime + t); o.stop(ctx.currentTime + t + 0.3);
     });
   } catch (e) { /* egal */ }
-}
-
-function fillStepText(span, text) {
-  let last = 0, m;
-  COOK_TIME_RE.lastIndex = 0;
-  while ((m = COOK_TIME_RE.exec(text))) {
-    const secs = cookTimeSeconds(m[1], m[2]);
-    if (secs && secs >= 30) {
-      span.append(text.slice(last, m.index));
-      span.append(cookTimerBtn(secs, m[0].trim()));
-      last = m.index + m[0].length;
-    }
-  }
-  span.append(text.slice(last));
 }
 
 async function keepScreenAwake(on) {
@@ -1096,8 +1128,16 @@ function openCookView(id) {
     cb.checked = done.has(idx);
     const span = document.createElement('span');
     span.className = 'cook-step-text';
-    fillStepText(span, text);
+    span.textContent = text;
     row.append(cb, span);
+    const time = cookStepTime(text);
+    if (time) {
+      const trow = document.createElement('div');
+      trow.className = 'cook-timer-row';
+      trow.append(cookTimerChip(time.secs, time.label));
+      trow.onclick = e => e.stopPropagation();
+      row.append(trow);
+    }
     row.onclick = e => {
       if (e.target !== cb) cb.checked = !cb.checked;
       row.classList.toggle('done', cb.checked);
