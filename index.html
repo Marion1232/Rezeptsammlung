@@ -356,7 +356,7 @@
 <main>
   <section id="view-list">
     <div class="toolbar">
-      <input type="search" id="search" placeholder="Rezepte durchsuchen (Titel, Zutaten, Tags) …">
+      <input type="search" id="search" placeholder="Rezepte durchsuchen (Titel, Zutaten, Tags, Zubereitung) …">
       <select id="sort">
         <option value="title">Sortierung: Titel</option>
         <option value="time">Sortierung: Zeit</option>
@@ -712,6 +712,12 @@ function cookLabel(r) {
   return `${r.cookedCount}× gekocht` + (days === null ? '' : days === 0 ? ', heute' : days === 1 ? ', gestern' : `, vor ${days} Tagen`);
 }
 
+function stepMatchIndex(r, q) {
+  const needle = String(q || '').toLowerCase();
+  if (!needle) return -1;
+  return (r.steps || []).findIndex(s => String(s).toLowerCase().includes(needle));
+}
+
 function render() {
   renderCatBar();
   renderTagBar();
@@ -721,7 +727,7 @@ function render() {
   let list = recipes.filter(r => {
     const inTag = !activeTags.size || [...activeTags].every(t => (r.tags || []).includes(t));
     const inCat = !activeCategory || recipeCategory(r) === activeCategory;
-    const hay = (r.title + ' ' + (r.tags || []).join(' ') + ' ' + r.ingredients.map(i => i.name).join(' ')).toLowerCase();
+    const hay = (r.title + ' ' + (r.tags || []).join(' ') + ' ' + r.ingredients.map(i => i.name).join(' ') + ' ' + (r.steps || []).join(' ')).toLowerCase();
     return inTag && inCat && (!q || hay.includes(q));
   });
   const sorters = {
@@ -755,9 +761,11 @@ function render() {
     const card = document.createElement('div');
     card.className = 'card';
     const thumb = (r.images && r.images[0]) || r.image;
+    const stepIdx = stepMatchIndex(r, q);
     card.innerHTML = `${thumb ? `<img class="thumb" src="${thumb}" alt="">` : '<div class="thumb-ph">🍽️</div>'}
       <h3>${esc(r.title)}</h3>
       <div class="meta">${r.time ? `<span>⏱ ${r.time} min</span>` : ''}${r.servings ? `<span>🍽 ${r.servings} P.</span>` : ''}<span>🔁 ${cookLabel(r)}</span></div>
+      ${stepIdx >= 0 ? `<div class="meta">🔎 … gefunden in Schritt ${stepIdx + 1} …</div>` : ''}
       ${(r.tags || []).length ? `<div style="margin-top:.5rem">${tagChipsHtml(r.tags, (r.tags || []).length, 'card-' + r.id)}</div>` : ''}`;
     card.onclick = () => openDetail(r.id);
     grid.appendChild(card);
