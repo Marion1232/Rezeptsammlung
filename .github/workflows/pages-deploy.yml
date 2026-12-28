@@ -1,0 +1,66 @@
+name: Pages-Deployment (main)
+
+on:
+  push:
+    branches: [main]
+    paths: [index.html]
+  workflow_dispatch:
+
+concurrency:
+  group: seiten-veroeffentlichung
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+    steps:
+      - name: main auschecken
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: src
+
+      - name: gh-pages auschecken
+        uses: actions/checkout@v4
+        with:
+          ref: gh-pages
+          path: target
+
+      - name: index.html uebernehmen
+        run: cp src/index.html target/index.html
+
+      - name: gh-pages aktualisieren
+        working-directory: target
+        run: |
+          if git diff --quiet -- index.html; then
+            echo "index.html unveraendert."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git commit -m "Pages: Deployment von main (${{ github.sha }})"
+          git push origin HEAD:gh-pages
+
+      - name: Seiten-Ausgabe bauen
+        run: |
+          mkdir -p site
+          git -C target archive HEAD | tar -x -C site
+
+      - name: Pages konfigurieren
+        uses: actions/configure-pages@v5
+
+      - name: Seiten-Artifact hochladen
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      - name: Seite veroeffentlichen
+        uses: actions/deploy-pages@v4
