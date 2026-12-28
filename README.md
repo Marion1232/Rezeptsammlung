@@ -19,7 +19,7 @@ Eine einzige HTML-Datei zum Verwalten eigener Rezepte – ohne Build, ohne Serve
 - **Koch-Zähler & Vorschläge** – „🍳 Gekocht!"-Button zählt mit; „💡 Vorschläge" zeigt, was lange nicht mehr gekocht wurde
 - **🌍 Web-Ideen (täglich)** – täglich wechselnde Rezept-Ideen aus einem eingebauten Katalog, passend zu Tags und Zutaten der eigenen Rezepte; „Rezepte finden" öffnet die Suche auf Chefkoch (frei zugänglich), dazu ein Google-Link
 - **✍️ Eigene Ideen** – in der Merkliste selbst Rezept-Ideen eintragen („+ Eigene Idee“), mit einem Klick als Rezept anlegen
-- **Suche & Sortierung** – Volltextsuche über Titel, Tags und Zutaten; Sortierung u. a. nach „häufig gekocht"
+- **Suche & Sortierung** – Volltextsuche über Titel, Tags, Zutaten und Zubereitungsschritte; Treffer in einem Schritt werden auf der Karte angezeigt; Sortierung u. a. nach „häufig gekocht"
 - **🔗 Link-Import** – Rezept-URL einfügen; die Seite wird ausgewertet (strukturierte Rezeptdaten wie JSON-LD bevorzugt, sonst Text-Heuristik) und als ausfüllbares Formular angezeigt. Je nach Seite kann der Abruf blockiert sein – dann funktioniert immer Screenshot + Foto-Import
 - **📸 Text aus Bild ergänzen** – im Rezept-Formular: erkannte Zeilen an Zutaten oder Zubereitung anhängen oder in die Notiz einfügen
 - **Zutaten** – im Formular ein freies Textfeld: eine Zeile = eine Zutat, Menge und Einheit am Zeilenanfang werden automatisch erkannt (z. B. „200 g Mehl“ oder „2 EL Öl“, „Salz“ reicht); die Reihenfolge lässt sich per „↑/↓ Zutat“-Buttons verschieben (die Zeile, in der der Cursor steht, wandert); Portionen-Umrechnung und Einkaufsliste funktionieren wie bisher

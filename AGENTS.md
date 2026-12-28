@@ -14,6 +14,7 @@ Lies sie, bevor du Änderungen an `index.html` machst. Die Feature-Sicht für di
 - **Vor jedem Push auf einen bestehenden Branch den PR-Status prüfen**: `gh pr view <Nr> --json state`. Ist der PR gemerged/geschlossen, ist der Branch beendet – neue Änderungen immer auf einem **neuen Branch von `origin/main`**, niemals auf den alten Branch pushen.
 - Nach einem Merge gehört kein Commit mehr auf den alten Branch (wäre verwaist: nicht in `main`, nicht in einem offenen PR).
 - **Der Status-Check ist Pflicht, keine Annahme (passiert am 27.12.2026, PR #90/#91):** Auch wenn der Gesprächsverlauf „der PR ist noch offen" vermuten lässt (Marion meldet sich erst später dazu), kann er längst gemerged sein – die Nachbesserungen landeten dann verwaist auf dem alten Branch. Deshalb: Bei **jedem** neuen Änderungswunsch zu einem bestehenden PR zuerst `gh pr view <Nr> --json state` ausführen, **bevor** der erste Commit/Edit passiert; nach jedem Push erneut melden, auf welchen PR-Status sich das bezieht. Offen → weiter auf dem PR-Branch; MERGED/CLOSED → neuer Branch von `origin/main` (Nachbesserungs-PR).
+- **Keine CI-Checks für PRs:** Es gibt keine PR-Testpipeline; lokale Prüfungen genügen vor dem Merge. `pages-build-deployment` läuft nur nach Merges auf `main`.
 - Jede Push-/PR-Aktion vorher ankündigen und danach explizit melden, was gepusht wurde. Bei Unsicherheit über den PR-Status kurz nachfragen statt raten.
 
 ## Architektur & Datenhaltung
