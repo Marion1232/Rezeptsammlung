@@ -6,6 +6,10 @@ on:
     paths: [index.html]
   workflow_dispatch:
 
+concurrency:
+  group: seiten-veroeffentlichung
+  cancel-in-progress: false
+
 permissions:
   contents: write
   pages: write
