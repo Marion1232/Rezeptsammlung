@@ -141,6 +141,7 @@
     .sugg-actions button, .sugg-actions .badge { font-size: .78rem; padding: .32rem .55rem; }
     .detail .dialog-head { flex-direction: column-reverse; align-items: stretch; gap: .5rem; }
     .detail .dialog-head > div { justify-content: flex-start; }
+    .detail .dialog-head > div button { font-size: .8rem; padding: .4rem .55rem; }
     #form-dialog .dialog-body { padding: 1rem; }
   }
   .close-btn {
@@ -173,6 +174,12 @@
   .row { display: flex; gap: .75rem; flex-wrap: wrap; }
   .row .field { flex: 1; min-width: 120px; }
   .detail h2 { margin-bottom: .4rem; }
+  .detail .dialog-head > div button:not(.close-btn) {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+  }
+  .detail .dialog-head > div button:not(.close-btn):hover { background: #f1ebe1; }
   .detail .meta { color: var(--muted); margin-bottom: 1.2rem; display: flex; gap: 1rem; flex-wrap: wrap; font-size: .9rem; }
   .detail h4 { margin: 1rem 0 .5rem; }
   .detail ul, .detail ol { padding-left: 1.3rem; }
@@ -393,7 +400,7 @@
     </div>
     <div id="shop-items"></div>
   </section>
-  <p class="version-line">🍲 Rezeptesammlung · Stand: <a href="https://github.com/Marion1232/Rezeptsammlung/commits/main" target="_blank" rel="noopener" title="Zeigt die Merge-Historie – die obersten PRs sind auf dieser Seite live">PR #112</a> · 01.01.2027</p>
+  <p class="version-line">🍲 Rezeptesammlung · Stand: <a href="https://github.com/Marion1232/Rezeptsammlung/commits/main" target="_blank" rel="noopener" title="Zeigt die Merge-Historie – die obersten PRs sind auf dieser Seite live">PR #113</a> · 01.01.2027</p>
 </main>
 
 <dialog id="bring-dialog">
@@ -867,6 +874,7 @@ function openDetail(id) {
         <button class="close-btn" onclick="detailDialog.close()">✕ Schließen</button>
         <button onclick="openCookView('${r.id}')">👨‍🍳 Kochansicht</button>
         <button onclick="markCooked('${r.id}')">🍳 Gekocht!</button>
+        <button onclick="shareRecipe('${r.id}')">📤 Teilen</button>
         <button onclick="editRecipe('${r.id}')">Bearbeiten</button>
         <button class="btn-danger" onclick="deleteRecipe('${r.id}')">Löschen</button>
       </div>
@@ -961,6 +969,28 @@ function addRecipeImage(id) {
     }
   };
   input.click();
+}
+
+function recipeShareText(r) {
+  const ingredients = r.ingredients.map(i => '- ' + [i.amount, i.unit, i.name].filter(Boolean).join(' ')).join('\n');
+  const steps = r.steps.map((s, i) => hasOwnNumber(s) ? s : `${i + 1}. ${s}`).join('\n');
+  return `${r.title}\n\nZutaten:\n${ingredients}\n\nZubereitung:\n${steps}`;
+}
+
+async function shareRecipe(id) {
+  const r = recipes.find(x => x.id === id);
+  if (!r) return;
+  const text = recipeShareText(r);
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: r.title, text });
+      return;
+    } catch (e) {
+      if (e.name === 'AbortError') return;
+    }
+  }
+  const ok = await copyText(text);
+  alert(ok ? 'Rezept kopiert – kann jetzt z. B. in WhatsApp eingefügt werden.' : 'Kopieren blockiert – bitte den Text manuell kopieren.');
 }
 
 function showImage(src) {
