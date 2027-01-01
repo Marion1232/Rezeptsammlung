@@ -970,13 +970,30 @@ function recipeShareText(r) {
   return `${r.title}\n\nZutaten:\n${ingredients}\n\nZubereitung:\n${steps}`;
 }
 
+async function recipeImageFile(r) {
+  const src = (r.images && r.images[0]) || r.image;
+  if (!src) return null;
+  try {
+    const blob = await (await fetch(src)).blob();
+    const ext = blob.type === 'image/png' ? 'png' : 'jpg';
+    return new File([blob], `rezept.${ext}`, { type: blob.type || 'image/jpeg' });
+  } catch (e) {
+    return null;
+  }
+}
+
 async function shareRecipe(id) {
   const r = recipes.find(x => x.id === id);
   if (!r) return;
   const text = recipeShareText(r);
+  const file = navigator.share ? await recipeImageFile(r) : null;
+  let files = [];
+  if (file && navigator.canShare) {
+    try { if (navigator.canShare({ files: [file] })) files = [file]; } catch (e) {}
+  }
   if (navigator.share) {
     try {
-      await navigator.share({ title: r.title, text });
+      await navigator.share(files.length ? { title: r.title, text, files } : { title: r.title, text });
       return;
     } catch (e) {
       if (e.name === 'AbortError') return;
