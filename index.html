@@ -867,6 +867,7 @@ function openDetail(id) {
         <button class="close-btn" onclick="detailDialog.close()">✕ Schließen</button>
         <button onclick="openCookView('${r.id}')">👨‍🍳 Kochansicht</button>
         <button onclick="markCooked('${r.id}')">🍳 Gekocht!</button>
+        <button onclick="shareRecipe('${r.id}')">📤 Teilen</button>
         <button onclick="editRecipe('${r.id}')">Bearbeiten</button>
         <button class="btn-danger" onclick="deleteRecipe('${r.id}')">Löschen</button>
       </div>
@@ -961,6 +962,28 @@ function addRecipeImage(id) {
     }
   };
   input.click();
+}
+
+function recipeShareText(r) {
+  const ingredients = r.ingredients.map(i => '- ' + [i.amount, i.unit, i.name].filter(Boolean).join(' ')).join('\n');
+  const steps = r.steps.map((s, i) => hasOwnNumber(s) ? s : `${i + 1}. ${s}`).join('\n');
+  return `${r.title}\n\nZutaten:\n${ingredients}\n\nZubereitung:\n${steps}`;
+}
+
+async function shareRecipe(id) {
+  const r = recipes.find(x => x.id === id);
+  if (!r) return;
+  const text = recipeShareText(r);
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: r.title, text });
+      return;
+    } catch (e) {
+      if (e.name === 'AbortError') return;
+    }
+  }
+  const ok = await copyText(text);
+  alert(ok ? 'Rezept kopiert – kann jetzt z. B. in WhatsApp eingefügt werden.' : 'Kopieren blockiert – bitte den Text manuell kopieren.');
 }
 
 function showImage(src) {
