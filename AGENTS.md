@@ -24,7 +24,7 @@ Vor jedem Merge auf `main` kurz durchgehen:
 - **PR-Status:** Offen/gemerged/geschlossen und Draft-Status prüfen; mergen nur bei ausdrücklichem Wunsch der Nutzerin.
 - **Prüfungen:** Relevante lokale Checks durchführen (z. B. JS-Syntax, CSS-Klammer-Balance).
 - **Versionszeile:** Bei sichtbaren App-Änderungen prüfen, ob die Zeile auf den eigenen PR und das Datum gesetzt werden soll; bei Unsicherheit oder nachträglichem Bedarf vorher nachfragen.
-- **Offene Punkte:** Vor dem Merge mit der Nutzerin besprechen; keine nachträglichen Folgez-PRs oder Direktcommits auf `main` ohne Freigabe.
+- **Offene Punkte:** Vor dem Merge mit der Nutzerin besprechen; keine nachträglichen Folge-PRs oder Direktcommits auf `main` ohne Freigabe.
 
 ## Architektur & Datenhaltung
 
