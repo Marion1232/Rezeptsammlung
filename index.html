@@ -113,6 +113,7 @@
     font-size: 2.6rem; color: var(--muted); background: repeating-linear-gradient(45deg, #f1ebe1, #f1ebe1 12px, #ece4d6 12px, #ece4d6 24px);
   }
   .detail-ph span { font-size: .9rem; }
+  .detail-img-add { border: 1px dashed #d8cdbb; font-family: inherit; }
   .img-ph {
     width: 120px; height: 90px; border-radius: 8px;
     display: flex; flex-direction: column; gap: .2rem; align-items: center; justify-content: center;
@@ -392,7 +393,7 @@
     </div>
     <div id="shop-items"></div>
   </section>
-  <p class="version-line">🍲 Rezeptesammlung · Stand: <a href="https://github.com/Marion1232/Rezeptsammlung/commits/main" target="_blank" rel="noopener" title="Zeigt die Merge-Historie – die obersten PRs sind auf dieser Seite live">PR #105</a> · 28.12.2026</p>
+  <p class="version-line">🍲 Rezeptesammlung · Stand: <a href="https://github.com/Marion1232/Rezeptsammlung/commits/main" target="_blank" rel="noopener" title="Zeigt die Merge-Historie – die obersten PRs sind auf dieser Seite live">PR #112</a> · 01.01.2027</p>
 </main>
 
 <dialog id="bring-dialog">
@@ -930,12 +931,36 @@ function renderSteps(steps) {
 
 function renderDetailImages(r) {
   const imgs = (r.images && r.images.length ? r.images : (r.image ? [r.image] : []));
-  if (!imgs.length) return '<div class="detail-ph">🍽️<span>Noch kein Foto</span></div>';
+  if (!imgs.length) return `<button type="button" class="detail-ph detail-img-add" onclick="addRecipeImage('${r.id}')">📷<span>Foto hinzufügen</span></button>`;
   const main = `<img src="${imgs[0]}" alt="" onclick="showImage(this.src)">`;
   const rest = imgs.length > 1
     ? `<div class="img-row">${imgs.slice(1).map(src => `<img src="${src}" alt="" onclick="showImage(this.src)">`).join('')}</div>`
     : '';
   return main + rest;
+}
+
+function addRecipeImage(id) {
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = 'image/*';
+  input.onchange = async () => {
+    const file = input.files[0];
+    if (!file) return;
+    const r = recipes.find(x => x.id === id);
+    if (!r) return;
+    try {
+      const src = await compressImage(file);
+      const images = Array.isArray(r.images) ? [...r.images] : (r.image ? [r.image] : []);
+      if (images.length >= 10) { alert('Maximal 10 Fotos pro Rezept.'); return; }
+      images.push(src);
+      r.images = images;
+      r.image = images[0];
+      save(); render(); openDetail(id);
+    } catch (err) {
+      alert('Foto konnte nicht übernommen werden: ' + err.message);
+    }
+  };
+  input.click();
 }
 
 function showImage(src) {
