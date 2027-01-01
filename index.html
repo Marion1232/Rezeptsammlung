@@ -1930,6 +1930,7 @@ const ING_RE = new RegExp(`^\\s*(\\d+([.,]\\d+)?(?:\\s*/\\s*\\d+)?|½|¼|¾|\\d+
 const AMOUNT_LIKE_RE = new RegExp(`^[\\d%§½¼¾]+[.,]?\\d*\\s*(?:${UNIT_WORDS})\\.?`, 'i');
 const SECTION_RE = /^[^a-zäöüß]*(zutaten?|zubereitung|anleitung|schritte|preparation|instructions|steps)[^a-zäöüß]*$/i;
 const NUM_STEP_RE = /^\d+[.)]\s+\S/;
+const OCR_STEP_VERB_RE = /(schäl|wasch|schneid|würfel|hacke?|brat|dünst|köchel|koch|geb|gib|rühr|verrühr|back|erhitz|misch|aufkoch|zieh|ruhen|abkühl|marinier|bestreich|pürier|servier|anricht|vorheiz|abschmeck|hinzufüg|gare|lösch|ablösch|füll|streich|roll|schlage?|garnier|abdeck|abtropf|zufüg|unterrühr|dazugeb|dazugef|auftei|beleg|knet|aufschla|halbier|aushöhl|vermen|würz|probier|schmeck)/i;
 
 function cleanOcrLine(l) {
   let s = String(l).trim();
@@ -2054,7 +2055,7 @@ function parseOcrText(text) {
     if (mode === null && NUM_STEP_RE.test(clean)) { if (plausibleStep(clean)) { steps.push(clean); contentSeen = true; } return; }
     if (hasAmountLike && mode !== 'step') { addIngredient(clean); return; }
     if (mode === 'ing') addIngredient(clean);
-    else if (mode === null && ingredients.length && !hasAmountLike && (continuation || /^[a-zäöüß]/.test(clean))) addIngredient(clean);
+    else if (mode === null && ingredients.length && !hasAmountLike && (continuation || /^[a-zäöüß]/.test(clean) || (clean.split(/\s+/).length <= 3 && plausibleIngredient(clean) && !OCR_STEP_VERB_RE.test(clean)))) addIngredient(clean);
     else if (plausibleStep(clean)) { steps.push(clean); contentSeen = true; }
   });
   return { title, ingredients: ingredients.join('\n'), steps: steps.join('\n') };
@@ -2086,6 +2087,12 @@ function openOcrDialog(mode) {
   ocrStatus.classList.add('hidden');
   ocrResult.classList.add('hidden');
   ocrImageData = null;
+  const btnIng = document.getElementById('btn-append-ing');
+  btnIng.textContent = '+ An Zutaten anhängen';
+  btnIng.disabled = false;
+  const btnSteps = document.getElementById('btn-append-steps');
+  btnSteps.textContent = '+ An Zubereitung anhängen';
+  btnSteps.disabled = false;
   ocrDialog.showModal();
 }
 
@@ -2309,6 +2316,12 @@ async function runOcr(file) {
     const appendActions = document.getElementById('ocr-append-actions');
     appendActions.classList.toggle('hidden', ocrMode === 'new');
     document.getElementById('btn-ocr-use').classList.toggle('hidden', ocrMode !== 'new');
+    const btnIng = document.getElementById('btn-append-ing');
+    btnIng.textContent = '+ An Zutaten anhängen';
+    btnIng.disabled = false;
+    const btnSteps = document.getElementById('btn-append-steps');
+    btnSteps.textContent = '+ An Zubereitung anhängen';
+    btnSteps.disabled = false;
     ocrResult.classList.remove('hidden');
   } catch (err) {
     ocrStatus.textContent = 'Fehler: ' + err.message;
@@ -2324,16 +2337,20 @@ document.getElementById('btn-append-ing').onclick = () => {
     .map(i => [i.amount, i.unit, i.name].filter(Boolean).join(' '));
   if (add.length) {
     form.ingredients.value = (form.ingredients.value.trim() ? form.ingredients.value.replace(/\s+$/, '') + '\n' : '') + add.join('\n');
+    const btn = document.getElementById('btn-append-ing');
+    btn.textContent = '✓ Zutaten übernommen';
+    btn.disabled = true;
   }
-  ocrDialog.close();
 };
 
 document.getElementById('btn-append-steps').onclick = () => {
   const add = ocrLines('ocr-steps').filter(plausibleStep);
   if (add.length) {
     form.steps.value = (form.steps.value.trim() ? form.steps.value.replace(/\s+$/, '') + '\n' : '') + add.join('\n');
+    const btn = document.getElementById('btn-append-steps');
+    btn.textContent = '✓ Zubereitung übernommen';
+    btn.disabled = true;
   }
-  ocrDialog.close();
 };
 
 document.getElementById('btn-append-note').onclick = () => {
