@@ -25,7 +25,7 @@ Eine einzige HTML-Datei zum Verwalten eigener Rezepte – ohne Build, ohne Serve
 - **Zutaten** – im Formular ein freies Textfeld: eine Zeile = eine Zutat, Menge und Einheit am Zeilenanfang werden automatisch erkannt (z. B. „200 g Mehl“ oder „2 EL Öl“, „Salz“ reicht); die Reihenfolge lässt sich per „↑/↓ Zutat“-Buttons verschieben (die Zeile, in der der Cursor steht, wandert); Portionen-Umrechnung und Einkaufsliste funktionieren wie bisher
 - **Zubereitung** – vorhandene Nummerierung (z. B. aus Import) wird übernommen statt doppelt nummeriert; Rezeptansicht schließt auch per Klick daneben
 - **Rezeptansicht** – auf dem Handy fast ganzer Bildschirm, deutlicher „✕ Schließen"-Button, Anzeige des Datums, an dem das Rezept hinzugefügt wurde
-- **📤 Rezept teilen** – Button in der Rezeptansicht: Titel, Zutaten und Zubereitung als lesbaren Text über den System-Teilen-Dialog (z. B. WhatsApp, mit Bild sofern der Browser das unterstützt) teilen oder in die Zwischenablage kopieren
+- **📤 Rezept teilen** – Button in der Rezeptansicht: Titel, Zutaten und Zubereitung als lesbaren Text über den System-Teilen-Dialog (z. B. WhatsApp) teilen oder in die Zwischenablage kopieren
 - **🔗 Originalrezept-Link** – optionales Feld in jedem Rezept; beim Link-Import wird die Quell-URL automatisch eingetragen, in der Detailansicht öffnet ein Klick die Original-Seite
 - **Notizen** – freies Notizfeld pro Rezept für Anpassungen und Erfahrungen
 - **📄 Word/PDF übernehmen** – im Formular „Neues Rezept": Word- (.docx) oder PDF-Datei auswählen, Titel, Portionen, Zutaten und Zubereitung werden automatisch ins Formular gefüllt (gescannte PDFs laufen durch die Bild-Texterkennung); danach kurz prüfen und speichern
