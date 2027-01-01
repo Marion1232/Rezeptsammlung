@@ -107,6 +107,11 @@
     display: flex; align-items: center; justify-content: center;
     font-size: 2.6rem; background: repeating-linear-gradient(45deg, #f1ebe1, #f1ebe1 12px, #ece4d6 12px, #ece4d6 24px);
   }
+  .thumb-add {
+    flex-direction: column; gap: .3rem; padding: 0; border: 1px dashed #d8cdbb;
+    color: var(--muted); cursor: pointer; font-family: inherit;
+  }
+  .thumb-add span { font-size: .8rem; }
   .detail-ph {
     width: 100%; height: 180px; border-radius: var(--radius); margin-bottom: 1rem;
     display: flex; flex-direction: column; gap: .3rem; align-items: center; justify-content: center;
@@ -762,15 +767,44 @@ function render() {
     card.className = 'card';
     const thumb = (r.images && r.images[0]) || r.image;
     const stepIdx = stepMatchIndex(r, q);
-    card.innerHTML = `${thumb ? `<img class="thumb" src="${thumb}" alt="">` : '<div class="thumb-ph">🍽️</div>'}
+    card.innerHTML = `${thumb ? `<img class="thumb" src="${thumb}" alt="">` : `<button type="button" class="thumb-ph thumb-add" data-add-img="${esc(r.id)}" title="Foto hinzufügen">📷<span>Foto hinzufügen</span></button>`}
       <h3>${esc(r.title)}</h3>
       <div class="meta">${r.time ? `<span>⏱ ${r.time} min</span>` : ''}${r.servings ? `<span>🍽 ${r.servings} P.</span>` : ''}<span>🔁 ${cookLabel(r)}</span></div>
       ${stepIdx >= 0 ? `<div class="meta">🔎 … gefunden in Schritt ${stepIdx + 1} …</div>` : ''}
       ${(r.tags || []).length ? `<div style="margin-top:.5rem">${tagChipsHtml(r.tags, (r.tags || []).length, 'card-' + r.id)}</div>` : ''}`;
+    const addImg = card.querySelector('[data-add-img]');
+    if (addImg) addImg.onclick = e => {
+      e.stopPropagation();
+      addCardImage(r.id);
+    };
     card.onclick = () => openDetail(r.id);
     grid.appendChild(card);
   });
   emptyMsg.classList.toggle('hidden', list.length > 0);
+}
+
+function addCardImage(id) {
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = 'image/*';
+  input.onchange = async () => {
+    const file = input.files[0];
+    if (!file) return;
+    const r = recipes.find(x => x.id === id);
+    if (!r) return;
+    try {
+      const src = await compressImage(file);
+      const images = Array.isArray(r.images) ? [...r.images] : (r.image ? [r.image] : []);
+      if (images.length >= 10) { alert('Maximal 10 Fotos pro Rezept.'); return; }
+      images.push(src);
+      r.images = images;
+      r.image = images[0];
+      save(); render();
+    } catch (err) {
+      alert('Foto konnte nicht übernommen werden: ' + err.message);
+    }
+  };
+  input.click();
 }
 
 function renderCatBar() {
