@@ -18,6 +18,14 @@ Lies sie, bevor du Änderungen an `index.html` machst. Die Feature-Sicht für di
 - **Merge-Freigabe der Nutzerin:** Bei ausdrücklichem Merge-Wunsch, z. B. „Merge #103“, gilt das als Freigabe: PR-Status prüfen, Draft-Status falls nötig aufheben, per Merge-Commit mergen und das Ergebnis verifizieren. Ohne ausdrücklichen Wunsch nicht mergen.
 - Jede Push-/PR-Aktion vorher ankündigen und danach explizit melden, was gepusht wurde. Bei Unsicherheit über den PR-Status kurz nachfragen statt raten.
 
+## Merge-Checkliste (vor jedem Merge)
+
+Vor jedem Merge auf `main` kurz durchgehen:
+- **PR-Status:** Offen/gemerged/geschlossen und Draft-Status prüfen; mergen nur bei ausdrücklichem Wunsch der Nutzerin.
+- **Prüfungen:** Relevante lokale Checks durchführen (z. B. JS-Syntax, CSS-Klammer-Balance).
+- **Versionszeile:** Bei sichtbaren App-Änderungen prüfen, ob die Zeile auf den eigenen PR und das Datum gesetzt werden soll; bei Unsicherheit oder nachträglichem Bedarf vorher nachfragen.
+- **Offene Punkte:** Vor dem Merge mit der Nutzerin besprechen; keine nachträglichen Folge-PRs oder Direktcommits auf `main` ohne Freigabe.
+
 ## Architektur & Datenhaltung
 
 - Alle Daten im Browser-`localStorage` (pro Gerät, kein Account). Sicherung über Export/Import als JSON-Datei.
