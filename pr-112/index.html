@@ -932,12 +932,11 @@ function renderSteps(steps) {
 function renderDetailImages(r) {
   const imgs = (r.images && r.images.length ? r.images : (r.image ? [r.image] : []));
   if (!imgs.length) return `<button type="button" class="detail-ph detail-img-add" onclick="addRecipeImage('${r.id}')">📷<span>Foto hinzufügen</span></button>`;
-  const addButton = `<button type="button" onclick="addRecipeImage('${r.id}')">📷 Foto hinzufügen</button>`;
   const main = `<img src="${imgs[0]}" alt="" onclick="showImage(this.src)">`;
   const rest = imgs.length > 1
     ? `<div class="img-row">${imgs.slice(1).map(src => `<img src="${src}" alt="" onclick="showImage(this.src)">`).join('')}</div>`
     : '';
-  return main + rest + addButton;
+  return main + rest;
 }
 
 function addRecipeImage(id) {
